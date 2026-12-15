@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+**/node_modules
+**/.next
+**/*.pyc
+**/__pycache__
+**/test-results
+**/playwright-report
+**/coverage
