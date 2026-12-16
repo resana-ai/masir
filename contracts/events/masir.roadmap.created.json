@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://masir.resana.ai/contracts/events/masir.roadmap.created.json",
+  "title": "masir.roadmap.created",
+  "description": "A roadmap was planned for a goal; it is a draft until the person starts it.",
+  "allOf": [
+    {
+      "$ref": "https://core.resana.ai/contracts/events/cloudevent.json"
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "masir.roadmap.created"
+    },
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "roadmap_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "goal_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "role_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "level": {
+          "type": "string"
+        },
+        "top_gap_skill_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 5
+        },
+        "user_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "roadmap_id",
+        "goal_id",
+        "role_id",
+        "level",
+        "top_gap_skill_ids",
+        "user_id"
+      ],
+      "type": "object"
+    }
+  },
+  "examples": [
+    {
+      "specversion": "1.0",
+      "id": "evt_06H88QNK6XR3F5FWDC6K0HM0Q0",
+      "source": "https://masir.resana.ai",
+      "type": "masir.roadmap.created",
+      "time": "2026-12-17T14:30:00Z",
+      "datacontenttype": "application/json",
+      "subject": "0190f4b2-7c1e-4a58-9d1f-3c2b6a7e8f90",
+      "data": {
+        "roadmap_id": "0190f4b2-7c1e-4a58-9d1f-3c2b6a7e8f90",
+        "goal_id": "0190f4b2-7c1e-4a58-9d1f-3c2b6a7e8f90",
+        "role_id": "0190f4b2-7c1e-4a58-9d1f-3c2b6a7e8f90",
+        "level": "junior",
+        "top_gap_skill_ids": [
+          "0190f4b2-7c1e-4a58-9d1f-3c2b6a7e8f90"
+        ],
+        "user_id": "usr_06H887GB9SV23BNM927BEMXAXG"
+      }
+    }
+  ]
+}

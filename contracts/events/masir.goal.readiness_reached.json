@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://masir.resana.ai/contracts/events/masir.goal.readiness_reached.json",
+  "title": "masir.goal.readiness_reached",
+  "description": "The person's skills now cover the share of the role they aimed for. It is sent once for a goal and is not a chance of being hired.",
+  "allOf": [
+    {
+      "$ref": "https://core.resana.ai/contracts/events/cloudevent.json"
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "masir.goal.readiness_reached"
+    },
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "goal_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "role_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "level": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "goal_id",
+        "role_id",
+        "level",
+        "user_id"
+      ],
+      "type": "object"
+    }
+  },
+  "examples": [
+    {
+      "specversion": "1.0",
+      "id": "evt_06H88QNK6XR3F5FWDC6K0HM0Q0",
+      "source": "https://masir.resana.ai",
+      "type": "masir.goal.readiness_reached",
+      "time": "2026-12-17T14:30:00Z",
+      "datacontenttype": "application/json",
+      "subject": "0190f4b2-7c1e-4a58-9d1f-3c2b6a7e8f90",
+      "data": {
+        "goal_id": "0190f4b2-7c1e-4a58-9d1f-3c2b6a7e8f90",
+        "role_id": "0190f4b2-7c1e-4a58-9d1f-3c2b6a7e8f90",
+        "level": "junior",
+        "user_id": "usr_06H887GB9SV23BNM927BEMXAXG"
+      }
+    }
+  ]
+}
