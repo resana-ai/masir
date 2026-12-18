@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ComposeRoadmapOutput",
+  "type": "object",
+  "required": ["title", "description", "outcome_statement"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Milestone title with sequence and skill focus"
+    },
+    "description": {
+      "type": "string",
+      "description": "Practical narrative description of the learning objective"
+    },
+    "outcome_statement": {
+      "type": "string",
+      "description": "Can-do outcome statement (e.g. می‌تونم مفاهیم ... را پیاده‌سازی کنم)"
+    }
+  }
+}
