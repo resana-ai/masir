@@ -1,0 +1,6 @@
+Candidate Name: {{ user_name }}
+Target Role: {{ role_title_fa }}
+Reason: {{ busy_reason }}
+Shifted Weeks: {{ shifted_weeks }}
+
+Compose a reassuring Jalali schedule adjustment message focusing on sustainable continuous progress.
