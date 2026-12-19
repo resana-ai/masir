@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProjectBriefOutput",
+  "type": "object",
+  "required": ["title", "brief", "detailed_requirements", "deliverables"],
+  "properties": {
+    "title": { "type": "string" },
+    "brief": { "type": "string" },
+    "detailed_requirements": { "type": "string" },
+    "deliverables": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}
