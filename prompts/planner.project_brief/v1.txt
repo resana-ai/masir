@@ -1,0 +1,4 @@
+Milestone Skills: {{ skills | join(', ') }}
+Language: {{ preferred_language }}
+
+Design a practical portfolio practice project with clear verifiable deliverables.
