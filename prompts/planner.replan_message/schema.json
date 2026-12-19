@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReplanMessageOutput",
+  "type": "object",
+  "required": ["message_fa", "adjusted_completion_weeks_range"],
+  "properties": {
+    "message_fa": { "type": "string" },
+    "adjusted_completion_weeks_range": {
+      "type": "string",
+      "description": "E.g. 14-18 هفته"
+    }
+  }
+}
