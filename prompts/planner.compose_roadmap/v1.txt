@@ -1,0 +1,6 @@
+Target Role: {{ role_title_fa }} ({{ role_title_en }})
+Milestone Step: {{ sequence_order + 1 }}
+Grouped Skills: {{ skill_names_fa | join(', ') }}
+Language: {{ preferred_language }}
+
+Generate the milestone outcome statement and learning focus for this step.
