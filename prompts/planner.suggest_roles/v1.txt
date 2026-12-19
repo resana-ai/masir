@@ -1,0 +1,6 @@
+User Current Skills: {{ user_skills | join(', ') }}
+Candidate Target Role: {{ role_title_fa }}
+Matching Skills: {{ shared_skills | join(', ') }}
+Overlap Percentage: {{ match_percentage }}%
+
+Provide a brief, transparent explanation of why this role is suitable and what core competencies remain to be acquired.
