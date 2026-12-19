@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SuggestRolesOutput",
+  "type": "object",
+  "required": ["match_reason", "missing_core_skills"],
+  "properties": {
+    "match_reason": {
+      "type": "string",
+      "description": "Transparent explanation of skill overlap and role suitability"
+    },
+    "missing_core_skills": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Remaining critical skill gaps needed for the role"
+    }
+  }
+}
