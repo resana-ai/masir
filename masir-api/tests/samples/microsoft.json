@@ -1,0 +1,4 @@
+{"learningPaths": [
+{"uid": "learn.python-first-steps", "title": "Take your first steps with Python", "levels": ["beginner"], "duration_in_minutes": 102, "url": "https://learn.microsoft.com/en-us/training/paths/python-first-steps/?WT.mc_id=api_CatalogApi", "summary": "long text"},
+{"uid": "learn.power-bi", "title": "Model data with Power BI", "levels": ["beginner", "intermediate"], "duration_in_minutes": 480, "url": "https://learn.microsoft.com/en-us/training/paths/model-power-bi/?WT.mc_id=api_CatalogApi", "summary": "long text"},
+{"uid": "learn.fsharp", "title": "Take your first steps with F#", "levels": ["beginner"], "duration_in_minutes": 60, "url": "https://learn.microsoft.com/en-us/training/paths/fsharp-first-steps/"}]}
