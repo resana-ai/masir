@@ -1,0 +1,104 @@
+# Masir next to a running Resana Core. Start Core first (its own compose.yaml), then: make dev
+# Masir joins Core's network, so it uses Core's sign-in, API and Kafka. There is no stand-in for Core.
+#   SESSION_SECRET      signs the web app's sign-in cookies, 32 characters or more (required)
+#   CORE_CLIENT_SECRET  the secret of the client `masir-api` in Core (needed for service calls)
+#   CORE_PUBLIC_URL     Core's issuer as browsers see it (default http://localhost:8080)
+#   RESANA_NETWORK      Core's compose network (default resana-core_default)
+name: masir
+
+x-python: &python
+  image: ghcr.io/resana-ai/masir/api:${VERSION:-0.0.0}
+  build:
+    context: .
+    dockerfile: deploy/docker/python.Dockerfile
+    args: { MIRROR: "${MIRROR:-docker.io}" }
+  environment:
+    ENVIRONMENT: development # the image refuses these settings otherwise
+    DATABASE_URL: postgresql://masir:masir@masir-postgres:5432/masir
+    CORE_ISSUER: ${CORE_PUBLIC_URL:-http://localhost:8080}
+    CORE_ASSISTANT_CLIENTS: ${CORE_ASSISTANT_CLIENTS:-resana-copilot}
+    CORE_JWKS_URL: ${CORE_JWKS_URL:-http://core:8080/.well-known/jwks.json}
+    CORE_API_URL: ${CORE_API_URL:-http://core:8080}
+    MASIR_AI_ENABLED: "${MASIR_AI_ENABLED:-true}"
+    CORE_CLIENT_ID: masir-api
+    CORE_CLIENT_SECRET: ${CORE_CLIENT_SECRET:-}
+    KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP-redpanda:9092}
+    MASIR_WEB_URL: ${MASIR_WEB_URL:-http://localhost:3350}
+    MASIR_API_URL: ${MASIR_API_URL:-http://localhost:9350}
+    MCP_ALLOWED_HOSTS: masir-api:*
+    RESANA_JOBS_URL: ${RESANA_JOBS_URL:-}
+    MASIR_COURSE_PAGES: ${MASIR_COURSE_PAGES:-400}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  depends_on: &after-migrate
+    migrate: { condition: service_completed_successfully }
+
+services:
+  masir-postgres:
+    image: ${MIRROR:-docker.io}/library/postgres:18-alpine
+    environment: { POSTGRES_USER: masir, POSTGRES_PASSWORD: masir, POSTGRES_DB: masir } # this laptop only
+    volumes: ["pgdata:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U masir -d masir"], interval: 3s, timeout: 3s, retries: 20 }
+
+  migrate:
+    <<: *python
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      masir-postgres: { condition: service_healthy }
+
+  masir-api: # REST at /api/v1 and MCP at /mcp/
+    <<: *python
+    ports: ["${API_PORT:-9350}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  relay: # outbox to Kafka
+    <<: *python
+    command: ["masir_api.workers.relay"]
+    restart: on-failure
+
+  consumer: # events from Core and of the other products
+    <<: *python
+    command: ["masir_api.workers.consumer"]
+    restart: on-failure
+
+  jobs: # roadmap jobs, reminders, market figures, course sites
+    <<: *python
+    command: ["masir_api.workers.jobs"]
+    restart: on-failure
+
+  seed: # only when asked for: make seed
+    <<: *python
+    profiles: [seed]
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["python scripts/seed_roles.py && python scripts/seed_catalog.py"]
+
+  web:
+    image: ghcr.io/resana-ai/masir/web:${VERSION:-0.0.0}
+    build:
+      context: .
+      dockerfile: deploy/docker/next.Dockerfile
+      args: { MIRROR: "${MIRROR:-docker.io}" }
+    environment:
+      ENVIRONMENT: development
+      API_INTERNAL_URL: http://masir-api:8000
+      APP_URL: ${MASIR_WEB_URL:-http://localhost:3350}
+      OIDC_ISSUER: ${CORE_API_URL:-http://core:8080}
+      OIDC_PUBLIC_ISSUER: ${CORE_PUBLIC_URL:-http://localhost:8080}
+      OIDC_CLIENT_ID: masir-web
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET, for example with openssl rand -hex 32}
+      RESANA_COPILOT_URL: ${CORE_PUBLIC_URL:-http://localhost:8080}/copilot
+      MASIR_AI_ENABLED: "${MASIR_AI_ENABLED:-true}"
+    ports: ["${WEB_PORT:-3350}:3000"]
+    depends_on:
+      masir-api: { condition: service_healthy }
+
+networks:
+  default:
+    name: ${RESANA_NETWORK:-resana-core_default}
+    external: true
+
+volumes:
+  pgdata:
