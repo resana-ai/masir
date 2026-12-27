@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  labels:
+    {{- include "resana-service.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+data:
+  ENVIRONMENT: production
+  LOG_LEVEL: INFO
+  CORE_ISSUER: {{ .Values.core.issuer | quote }}
+  CORE_ASSISTANT_CLIENTS: {{ .Values.core.assistantClients | quote }}
+  CORE_JWKS_URL: {{ printf "%s/.well-known/jwks.json" .Values.core.apiUrl | quote }}
+  CORE_API_URL: {{ .Values.core.apiUrl | quote }}
+  CORE_CLIENT_ID: masir-api
+  # 10 API pods and 3 workers of 6 connections each, and a quarter more during a release: 98 of the 200 of the database
+  DB_POOL_SIZE: "4"
+  DB_MAX_OVERFLOW: "2"
+  KAFKA_BOOTSTRAP: {{ .Values.kafkaBootstrap | quote }}
+  MASIR_WEB_URL: https://{{ .Values.host }}
+  MASIR_API_URL: https://{{ .Values.host }}
+  MCP_ALLOWED_HOSTS: "{{ .Release.Name }}-api:*"
+  # the web app
+  API_INTERNAL_URL: http://{{ .Release.Name }}-api:{{ .Values.components.api.port }}
+  APP_URL: https://{{ .Values.host }}
+  OIDC_ISSUER: {{ .Values.core.apiUrl | quote }}
+  OIDC_PUBLIC_ISSUER: {{ .Values.core.issuer | quote }}
+  OIDC_CLIENT_ID: masir-web
+  RESANA_COPILOT_URL: {{ printf "%s/copilot" .Values.core.issuer | quote }}
+  # DATABASE_URL, CORE_CLIENT_SECRET and SESSION_SECRET come from the secret {{ .Release.Name }}-secrets
