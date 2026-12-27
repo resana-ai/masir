@@ -1,0 +1,21 @@
+apiVersion: v2
+name: masir
+description: Masir - Career Path Planning Platform
+type: application
+version: 0.0.0
+appVersion: "0.0.0"
+icon: https://raw.githubusercontent.com/resana-ai/masir/main/brand/masir-icon-512.png
+home: https://github.com/resana-ai/masir
+sources:
+  - https://github.com/resana-ai/masir
+maintainers:
+  - name: Resana Engineering
+    email: engineering@resana.ai
+annotations:
+  category: WebApplications
+  licenses: LicenseRef-Proprietary
+
+dependencies:
+  - name: resana-service
+    version: "~3.0.0"
+    repository: oci://ghcr.io/resana-ai/charts
