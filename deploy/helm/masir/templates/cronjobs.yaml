@@ -1,0 +1,65 @@
+{{- range .Values.cronJobs }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $.Release.Name }}-{{ .name }}
+  labels:
+    {{- include "resana-service.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ .component | default "api" }}
+spec:
+  schedule: {{ .schedule | quote }}
+  timeZone: {{ .timeZone | default "Asia/Tehran" | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            {{- include "resana-service.labels" $ | nindent 12 }}
+            app.kubernetes.io/component: {{ .component | default "api" }}
+        spec:
+          serviceAccountName: {{ $.Release.Name }}
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: {{ .name }}
+              image: {{ include "masir.workloadImage" (dict "root" $ "leaf" (.component | default "api")) | quote }}
+              imagePullPolicy: IfNotPresent
+              command:
+                {{- toYaml .args | nindent 16 }}
+              envFrom:
+                - configMapRef:
+                    name: {{ $.Release.Name }}-config
+                - secretRef:
+                    name: {{ $.Release.Name }}-secrets
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 256Mi
+{{- end }}
