@@ -1,0 +1,112 @@
+# Standalone production file. Core, PostgreSQL and Kafka are external; .env.example names every variable.
+name: masir
+
+x-hardened: &hardened
+  networks: [products]
+  restart: unless-stopped
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-env: &env
+  ENVIRONMENT: production
+  LOG_LEVEL: INFO
+  DATABASE_URL: ${MASIR_DATABASE_URL:?required}
+  CORE_ISSUER: ${CORE_PUBLIC_URL:?required}
+  CORE_ASSISTANT_CLIENTS: ${CORE_ASSISTANT_CLIENTS:-resana-copilot}
+  CORE_JWKS_URL: ${CORE_INTERNAL_URL:?required}/.well-known/jwks.json
+  CORE_API_URL: ${CORE_INTERNAL_URL:?required}
+  MASIR_AI_ENABLED: "${MASIR_AI_ENABLED:-true}"
+  CORE_CLIENT_ID: masir-api
+  CORE_CLIENT_SECRET: ${CORE_CLIENT_SECRET:?required}
+  KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:?required}
+  MASIR_WEB_URL: ${MASIR_WEB_URL:?required}
+  MASIR_API_URL: ${MASIR_API_URL:?required}
+  MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-masir-api:*}
+  RESANA_JOBS_URL: ${RESANA_JOBS_URL:-}
+  MASIR_COURSE_PAGES: ${MASIR_COURSE_PAGES:-400}
+  DB_POOL_SIZE: ${DB_POOL_SIZE:-5}
+  DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-10}
+
+x-python: &python
+  <<: *hardened
+  image: ghcr.io/resana-ai/masir/api:${VERSION:?required}
+  build:
+    context: .
+    dockerfile: deploy/docker/python.Dockerfile
+  environment: *env
+
+x-worker: &worker
+  <<: *python
+  depends_on:
+    masir-migrate: { condition: service_completed_successfully }
+
+services:
+  masir-migrate: # once, before anything else starts
+    <<: *python
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+
+  masir-seed: # the roles and free resources, once: docker compose ... run --rm masir-seed
+    <<: *worker
+    profiles: [seed]
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["python scripts/seed_roles.py && python scripts/seed_catalog.py"]
+
+  masir-api: # REST at /api/v1 and MCP at /mcp/
+    <<: *worker
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/readyz', timeout=3)"]
+      start_period: 25s
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  masir-relay: # outbox to Kafka
+    <<: *worker
+    command: ["masir_api.workers.relay"]
+
+  masir-consumer: # events from Core and of the other products
+    <<: *worker
+    command: ["masir_api.workers.consumer"]
+
+  masir-jobs: # roadmap jobs, reminders, market figures, course sites
+    <<: *worker
+    command: ["masir_api.workers.jobs"]
+
+  masir-web:
+    <<: *hardened
+    image: ghcr.io/resana-ai/masir/web:${VERSION:?required}
+    build:
+      context: .
+      dockerfile: deploy/docker/next.Dockerfile
+    tmpfs: ["/tmp", "/app/masir-web/.next/cache:uid=10001,gid=10001"]
+    expose: ["3000"]
+    environment:
+      ENVIRONMENT: production
+      API_INTERNAL_URL: http://masir-api:8000
+      APP_URL: ${MASIR_WEB_URL:?required}
+      RESANA_RENEWAL_REDIS_URL: "${RESANA_RENEWAL_REDIS_URL:-}"
+      RESANA_RENEWAL_SECRET: "${MASIR_RENEWAL_SECRET:-}"
+      OIDC_ISSUER: ${CORE_INTERNAL_URL:?required}
+      OIDC_PUBLIC_ISSUER: ${CORE_PUBLIC_URL:?required}
+      OIDC_CLIENT_ID: masir-web
+      RESANA_COPILOT_URL: ${CORE_PUBLIC_URL:?required}/copilot
+      MASIR_AI_ENABLED: "${MASIR_AI_ENABLED:-true}"
+      SESSION_SECRET: ${SESSION_SECRET:?required}
+    depends_on:
+      masir-api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/healthz"]
+      start_period: 15s
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+networks:
+  products:
+    external: true
+    name: ${RESANA_NETWORK:?required}
