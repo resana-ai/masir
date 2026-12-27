@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1
+# The Next.js web app.
+ARG NODE_VERSION=24
+ARG MIRROR=docker.io
+
+FROM ${MIRROR}/library/node:${NODE_VERSION}-alpine AS base
+RUN apk add --no-cache libc6-compat && npm install --global pnpm@12.14.0
+WORKDIR /repo
+
+FROM base AS deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY masir-web/package.json masir-web/
+COPY packages/ts-config/package.json packages/ts-config/
+COPY packages/ui/package.json packages/ui/
+RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --filter "./masir-web..."
+
+FROM deps AS build
+COPY packages ./packages
+COPY masir-web ./masir-web
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN pnpm --filter "./masir-web" build
+
+FROM ${MIRROR}/library/node:${NODE_VERSION}-alpine AS runtime
+LABEL org.opencontainers.image.source="https://github.com/resana-ai/masir" \
+      org.opencontainers.image.vendor="Resana AI" \
+      org.opencontainers.image.licenses="MIT"
+ENV NODE_ENV=production ENVIRONMENT=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+WORKDIR /app
+RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
+COPY --from=build --chown=10001:10001 /repo/masir-web/.next/standalone ./
+COPY --from=build --chown=10001:10001 /repo/masir-web/.next/static ./masir-web/.next/static
+COPY --from=build --chown=10001:10001 /repo/masir-web/public ./masir-web/public
+USER 10001
+EXPOSE 3000
+CMD ["node", "masir-web/server.js"]
