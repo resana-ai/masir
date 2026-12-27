@@ -1,0 +1,41 @@
+{{- /* The outbox and the events from outside. The measures come from /metrics of the API. */ -}}
+{{- $ns := .Release.Namespace }}
+{{- $runbook := "https://github.com/resana-ai/masir/blob/main/docs/runbooks/event-relay.md" }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}-outbox
+  labels:
+    {{- include "resana-service.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: masir.outbox
+      rules:
+        - alert: MasirDataRequestOpen
+          expr: max(masir_refused{namespace="{{ $ns }}",kind="data_request"}) > 0
+          for: 2m
+          labels: { severity: page }
+          annotations:
+            summary: A request to delete or export a person's data is refused or could not be finished
+            runbook: {{ $runbook }}
+        - alert: MasirEventRefused
+          expr: max(masir_refused{namespace="{{ $ns }}",kind="entry"}) > 0
+          for: 5m
+          labels: { severity: ticket }
+          annotations:
+            summary: Something was refused for good; it is set aside and needs a person
+            runbook: {{ $runbook }}
+        - alert: MasirOutboxWaiting
+          expr: max(masir_outbox_oldest_waiting_seconds{namespace="{{ $ns }}"}) > 300
+          for: 1m
+          labels: { severity: page }
+          annotations:
+            summary: Events have waited more than five minutes, so Core and the other products fall behind
+            runbook: {{ $runbook }}
+        - alert: MasirOutboxUnknown
+          expr: absent(masir_outbox_oldest_waiting_seconds{namespace="{{ $ns }}"})
+          for: 10m
+          labels: { severity: page }
+          annotations:
+            summary: Nobody reports the state of the outbox, so the other three alerts are blind
+            runbook: {{ $runbook }}

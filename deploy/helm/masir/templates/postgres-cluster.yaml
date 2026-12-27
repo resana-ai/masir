@@ -1,0 +1,60 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ .Chart.Name }}-pg
+  labels:
+    {{- include "resana-service.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  instances: {{ .Values.postgres.instances | default 3 }}
+  imageName: ghcr.io/cloudnative-pg/postgresql:18
+  postgresql:
+    parameters:
+      max_connections: "200"
+  storage:
+    size: {{ .Values.postgres.storage | default "50Gi" }}
+  bootstrap:
+    initdb:
+      database: {{ .Chart.Name }}
+      owner: {{ .Chart.Name }}
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: {{ .Values.postgres.backups.objectStore | default (printf "%s-backups" .Chart.Name) }}
+  monitoring:
+    enablePodMonitor: true
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Pooler
+metadata:
+  name: {{ .Chart.Name }}-pg-pooler
+  labels:
+    {{- include "resana-service.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  cluster:
+    name: {{ .Chart.Name }}-pg
+  instances: 2
+  type: rw
+  pgbouncer:
+    poolMode: transaction
+---
+# Without a base backup the archived log cannot be restored.
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: {{ .Chart.Name }}-pg-daily
+  labels:
+    {{- include "resana-service.labels" . | nindent 4 }}
+spec:
+  schedule: "0 30 22 * * *" # with seconds, UTC: 02:00 in Tehran
+  immediate: true
+  backupOwnerReference: self
+  cluster:
+    name: {{ .Chart.Name }}-pg
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
