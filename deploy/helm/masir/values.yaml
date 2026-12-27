@@ -1,0 +1,110 @@
+image:
+  registry: ghcr.io
+  repository: resana-ai/masir
+  tag: ""
+  # Repository leaf to registry digest. Components that run api share its pin.
+  digests: {}
+  requireDigests: false
+
+host: masir.resana.ai
+gateway:
+  name: public
+  namespace: envoy-gateway-system
+
+components:
+  web:
+    enabled: true
+    port: 3000
+    path: /
+    replicas: 2
+    resources:
+      requests:
+        cpu: 100m
+        memory: 192Mi
+      limits:
+        memory: 384Mi
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 10
+      targetCPU: 70
+    probes:
+      liveness: /api/healthz
+      readiness: /api/healthz
+      startup: /api/healthz
+  api:
+    enabled: true
+    port: 8000
+    path: /api/v1
+    metrics: true # /metrics inside the cluster only: no public route leads there
+    openWeb: true # reads the page of an address that a person pastes
+    replicas: 2
+    resources:
+      requests:
+        cpu: 200m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 10
+      targetCPU: 65
+    probes:
+      liveness: /livez
+      readiness: /readyz
+      startup: /livez
+  # Outbox to Kafka. One replica keeps the order of events.
+  relay:
+    enabled: true
+    image: api
+    command: ["python", "-m", "masir_api.workers.relay"]
+    replicas: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 192Mi
+      limits:
+        memory: 384Mi
+  # Events from Core and of the other products.
+  consumer:
+    enabled: true
+    image: api
+    command: ["python", "-m", "masir_api.workers.consumer"]
+    replicas: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 192Mi
+      limits:
+        memory: 384Mi
+  # Roadmap jobs, reminders, daily market figures and course sites.
+  jobs:
+    enabled: true
+    openWeb: true
+    image: api
+    command: ["python", "-m", "masir_api.workers.jobs"]
+    replicas: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 192Mi
+      limits:
+        memory: 384Mi
+cronJobs: []
+core:
+  issuer: https://core.resana.ai
+  # client ids of Core's own chat, separated by commas; never an outside app
+  assistantClients: resana-copilot
+  apiUrl: http://core.core.svc:8000
+kafkaBootstrap: kafka-bootstrap.kafka.svc:9092
+secrets:
+  store: vault
+  path: products/masir
+
+postgres:
+  instances: 3
+  storage: 50Gi
+  backups:
+    objectStore: masir-backups
+    retention: 30d
