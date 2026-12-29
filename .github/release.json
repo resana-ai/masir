@@ -1,0 +1,9 @@
+{
+  "chart": "masir",
+  "images": [
+    "api",
+    "web"
+  ],
+  "openapi": "docs/api/openapi.json",
+  "use_repository_name": false
+}
