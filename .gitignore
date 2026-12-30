@@ -201,10 +201,7 @@ masir_test/
 *.crt
 secrets/
 credentials/
-.specify/init-options.json
-.specify/init-options.json
-.specify/integration.json
-.specify/init-options.json
-.specify/init-options.json
-.specify/integration.json
-.specify/integrations/agy.manifest.json
+
+/.specify/
+/.claude/skills/
+/.agents/skills/

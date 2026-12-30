@@ -6,7 +6,7 @@
 
 All technical decisions below are derived from:
 1. Existing Resana Engineering Standards (`docs/rules/engineering-handbook.md`)
-2. Masir Constitution requirements (`.specify/memory/constitution.md`)
+2. Masir Constitution requirements
 3. Analysis of sibling project `jaryan` architectural patterns
 4. Persian accessibility and Iran-specific constraints
 

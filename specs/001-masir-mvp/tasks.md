@@ -1,6 +1,6 @@
 # Tasks: Masir MVP - Career Path Planning Platform
 
-**Input**: Design documents from `/specs/001-masir-mvp/` (`spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md`, `.specify/memory/constitution.md`)
+**Input**: Design documents from `/specs/001-masir-mvp/` (`spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md`)
 
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
 
