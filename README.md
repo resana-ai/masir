@@ -71,6 +71,14 @@ Choose one target role and rate the skills you already use. Reserve two short se
 
 ![Rate the skills behind the goal and use the gaps to choose the next exercise.](docs/images/detail.png)
 
+### Turn a saved lesson into a question you can answer
+
+Add a book or course you already use. Save a question in your own words and return to it when a review is due. Reveal the answer, compare it with what you remembered and reopen the original notes for context.
+
+**[Track progress and notes across your own books and courses.](docs/guide/en/features.md)**
+
+![Track progress and notes across your own books and courses.](docs/images/page.png)
+
 ## AI agents and human review
 
 <p>
@@ -111,6 +119,10 @@ sequenceDiagram
 
 > [!CAUTION]
 > An AI estimate can overstate progress. Attach an example of the work and compare it with the milestone criteria before recording mastery.
+
+**[Reveal a review card’s answer and return to the original notes.](docs/guide/en/features.md)**
+
+![Reveal a review card’s answer and return to the original notes.](docs/images/context.png)
 
 ## System design
 
@@ -257,6 +269,8 @@ The sample chart renders **28 Kubernetes objects** without test hooks. Open the 
 <a href="docs/releases.md"><img src="docs/guide/badges/ghcr.svg" alt="GHCR" height="28"></a>
 <a href=".github/workflows/release.yml"><img src="docs/guide/badges/signatures.svg" alt="Signatures" height="28"></a>
 </p>
+
+[Download the release package](https://github.com/resana-ai/masir/releases) · [Browse GitHub Packages](https://github.com/orgs/resana-ai/packages)
 
 Before rolling out Masir, match the signed container images to the Helm chart and Git commit. The [release guide](docs/releases.md) lists the image paths, checksums and verification commands.
 
