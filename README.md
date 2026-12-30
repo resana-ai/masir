@@ -1,14 +1,24 @@
-<p align="center"><img src="masir-web/public/reference/mark.svg" alt="Masir" width="80" height="80"></p>
+<p align="center"><img src="masir-web/public/reference/mark.svg" alt="Masir" width="64" height="64"></p>
 
 <h1 align="center">Masir</h1>
 
-<p align="center"><strong>Build a week of practice around the skill you need next.</strong></p>
+<p align="center"><strong>Make progress toward a role, one week at a time</strong></p>
+
+Tell Masir which role you want and how many hours you have this week. The assistant helps identify a skill to practice, break it into tasks and adjust the plan as you record what you can now do.
 
 <p align="center">
-<a href="docs/guide/en/features.md"><img src="docs/guide/badges/features.svg" alt="18 feature guides" height="28"></a>
-<a href="docs/guide/en/interfaces.md"><img src="docs/guide/badges/interfaces.svg" alt="127 API operations" height="28"></a>
-<a href="docs/guide/en/agents.md"><img src="docs/guide/badges/agents.svg" alt="3 guided workflows" height="28"></a>
-<a href="docs/guide/en/deployment.md"><img src="docs/guide/badges/kubernetes.svg" alt="5 Kubernetes workloads" height="28"></a>
+<a href="docs/guide/en/features.md"><img src="docs/guide/badges/features.svg" alt="18 Guides" height="28"></a>
+<a href="docs/guide/en/interfaces.md#http-operations"><img src="docs/guide/badges/interfaces.svg" alt="127 API" height="28"></a>
+<a href="docs/guide/en/agents.md#registered-workflows"><img src="docs/guide/badges/agents.svg" alt="3 Workflows" height="28"></a>
+<a href="docs/guide/en/interfaces.md#mcp-tools"><img src="docs/guide/badges/tools.svg" alt="101 MCP tools" height="28"></a>
+<a href="docs/guide/en/deployment.md#deploy-kubernetes"><img src="docs/guide/badges/kubernetes.svg" alt="5 Workloads" height="28"></a>
+</p>
+
+<p align="center">
+<a href="DEVELOPMENT.md"><img src="docs/guide/badges/python.svg" alt="Python" height="28"></a>
+<a href="docs/guide/en/interfaces.md"><img src="docs/guide/badges/fastapi.svg" alt="FastAPI" height="28"></a>
+<a href="docs/architecture/system.json"><img src="docs/guide/badges/postgres.svg" alt="PostgreSQL" height="28"></a>
+<a href="docs/guide/en/index.md"><img src="docs/guide/badges/web.svg" alt="Next.js" height="28"></a>
 </p>
 
 <p align="center">
@@ -24,15 +34,23 @@
 </a>
 </p>
 
-Choose a target role, see the skills you are missing and follow a weekly learning roadmap.
+**1** [Set a target role](docs/guide/en/features.md#topic-choose-goal) · **2** [Make and start a roadmap](docs/guide/en/features.md#topic-make-roadmap) · **3** [Finish a milestone](docs/guide/en/features.md#topic-finish-milestone)
 
-[View a static illustration](docs/images/journey.png) · [Open the animated workflow](docs/images/journey.gif)
+### Inside Masir
+
+Build a week of practice around the skill you need next. Choose a target role, see the skills you are missing and follow a weekly learning roadmap.
+
+[![Masir home in dark mode](docs/images/resana-dark.png)](docs/guide/en/index.md)
 
 ## Start with a real task
 
 ### Turn one skill gap into a week of practice
 
 Choose one target role and rate the skills you already use. Reserve two short sessions for a specific gap. Finish a milestone, record the evidence and revise the next week when your schedule changes.
+
+![Masir workspace in English](docs/images/workspace.png)
+
+### Follow the workflow
 
 <p align="center"><img src="docs/guide/figures/guide-choose-goal.svg" alt="Set a target role" width="624"></p>
 
@@ -42,12 +60,23 @@ Choose one target role and rate the skills you already use. Reserve two short se
 | 2 | [Make and start a roadmap](docs/guide/en/features.md#topic-make-roadmap) | Read the order of milestones and the time commitment before starting the plan. |
 | 3 | [Finish a milestone](docs/guide/en/features.md#topic-finish-milestone) | Finish or skip each prerequisite, then check the change in the skill level. |
 
-![Masir workspace in English](docs/images/workspace.png)
+**[Track your readiness for a data analyst role.](docs/guide/en/features.md)**
+
+![Track your readiness for a data analyst role.](docs/images/workflow.png)
 
 > [!TIP]
 > **The milestone has a concrete piece of evidence.** Choose an exercise you can finish this week. Link the artifact to its milestone. Compare any AI rewrite with your original reflection and undo unsupported changes before saving.
 
+**[Rate the skills behind the goal and use the gaps to choose the next exercise.](docs/guide/en/features.md)**
+
+![Rate the skills behind the goal and use the gaps to choose the next exercise.](docs/images/detail.png)
+
 ## AI agents and human review
+
+<p>
+<a href="docs/guide/en/agents.md"><img src="docs/guide/badges/copilot.svg" alt="AI assistant" height="28"></a>
+<a href="docs/guide/en/agents.md#access-and-effects"><img src="docs/guide/badges/permissions.svg" alt="Permissions" height="28"></a>
+</p>
 
 Open Copilot in the relevant account. Try this request against a record you can inspect.
 
@@ -117,6 +146,10 @@ Use the [interface inventory](docs/guide/en/interfaces.md) to identify the opera
 
 ## Install with Docker
 
+<p>
+<a href="docs/guide/en/deployment.md#deploy-docker"><img src="docs/guide/badges/docker.svg" alt="Docker Compose" height="28"></a>
+</p>
+
 Run these commands in a checkout of this repository with Docker, Compose v2 and Make available. Start Core before Compose. Its default network is resana-core_default. If your Core project has another name, set RESANA_NETWORK to the existing network. The web session secret is required. Use the service credential issued for masir-api.
 
 ```bash
@@ -135,6 +168,10 @@ docker compose logs --tail=60 web masir-api jobs
 [Deployment guide](docs/guide/en/deployment.md) · [First workflow](docs/guide/en/features.md) · [Developer setup](DEVELOPMENT.md)
 
 ## Kubernetes and Helm
+
+<p>
+<a href="docs/guide/en/deployment.md#deploy-kubernetes"><img src="docs/guide/badges/helm.svg" alt="Helm" height="28"></a>
+</p>
 
 <p align="center"><img src="docs/guide/figures/kubernetes.svg" alt="Masir Helm chart and 5 workloads" width="624"></p>
 
@@ -170,6 +207,10 @@ Verify the API can reload a saved goal and the jobs worker can process scheduled
 
 ## Ansible release checks
 
+<p>
+<a href="docs/guide/en/deployment.md#deploy-ansible"><img src="docs/guide/badges/ansible.svg" alt="Ansible" height="28"></a>
+</p>
+
 Use [the release playbook](deploy/ansible/release.yml) from the product checkout. The initial check leaves the cluster unchanged. Prepare an absolute, private values file for your target environment.
 
 ```bash
@@ -184,6 +225,13 @@ ansible-playbook -i localhost, deploy/ansible/release.yml --check
 [Review values, rollout and recovery](docs/guide/en/deployment.md) before enabling an install. Choose a single owner for a release. Check the existing state before switching tools.
 
 ## OpenTofu, Terraform and GitOps
+
+<p>
+<a href="docs/guide/en/deployment.md#deploy-infrastructure"><img src="docs/guide/badges/tofu.svg" alt="OpenTofu" height="28"></a>
+<a href="deploy/cloud/preview/main.tf"><img src="docs/guide/badges/terraform.svg" alt="Terraform" height="28"></a>
+<a href="docs/guide/en/deployment.md#deploy-vagrant"><img src="docs/guide/badges/vagrant.svg" alt="Vagrant" height="28"></a>
+<a href="docs/guide/en/deployment.md#deploy-flux"><img src="docs/guide/badges/flux.svg" alt="Flux GitOps" height="28"></a>
+</p>
 
 <p align="center"><img src="docs/guide/figures/infrastructure.svg" alt="OpenTofu, Helm and Terraform" width="624"></p>
 
@@ -205,13 +253,16 @@ The sample chart renders **28 Kubernetes objects** without test hooks. Open the 
 
 ### Verify a release from GitHub and GHCR
 
+<p>
+<a href="docs/releases.md"><img src="docs/guide/badges/ghcr.svg" alt="GHCR" height="28"></a>
+<a href=".github/workflows/release.yml"><img src="docs/guide/badges/signatures.svg" alt="Signatures" height="28"></a>
+</p>
+
 Before rolling out Masir, match the signed container images to the Helm chart and Git commit. The [release guide](docs/releases.md) lists the image paths, checksums and verification commands.
 
 [Follow the release, VM and GitOps instructions](docs/guide/en/deployment.md) · [Explore the interactive guide](docs/explore.html#infrastructure)
 
 ## Explore the guides
-
-[![Masir home in dark mode](docs/images/resana-dark.png)](docs/guide/en/index.md)
 
 [![Masir interactive manual in dark mode](docs/images/manual-dark.png)](docs/explore.html)
 
