@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { beforeEach, expect, it, vi } from "vitest";
 import fa from "@/i18n/messages/fa.json";
 import type { Card, Project } from "@/lib/types";
-import { settled, translator } from "@/test/intl";
+import { MESSAGES, settled, translator } from "@/test/intl";
 
 const { addCard, answerCard, draftCards, saveProject, shareMonth, stopSharingMonth } = vi.hoisted(() => ({ addCard: vi.fn(), answerCard: vi.fn(), draftCards: vi.fn(), saveProject: vi.fn(), shareMonth: vi.fn(), stopSharingMonth: vi.fn() }));
 vi.mock("@/lib/mutations", () => ({ addCard, answerCard, draftCards, saveProject, shareMonth, stopSharingMonth }));
@@ -30,6 +30,19 @@ beforeEach(() => {
   vi.clearAllMocks();
   draftCards.mockReset();
   for (const action of [addCard, answerCard, saveProject, stopSharingMonth]) action.mockResolvedValue({ ok: true });
+});
+
+it.each(["1", "3"])("shows the English due count for %s and links back to the source without grading", (n) => {
+  const t = createTranslator({ locale: "en", messages: MESSAGES.en, namespace: "cards" });
+  render(
+    <NextIntlClientProvider locale="en" messages={MESSAGES.en} timeZone="Asia/Tehran">
+      <CardDeck card={card} left={t("left", { n })} />
+    </NextIntlClientProvider>,
+  );
+  expect(screen.getByText(`${n} left to review today`)).toBeInTheDocument();
+  press("Show the answer");
+  expect(screen.getByRole("link", { name: "Open the original notes" })).toHaveAttribute("href", "/saved/i1");
+  expect(answerCard).not.toHaveBeenCalled();
 });
 
 it("a card hides its answer until asked and then takes what the person says", async () => {
