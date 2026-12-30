@@ -10,8 +10,8 @@ This document outlines the complete design system for Masir and serves as a blue
 
 ## 2. Typography & Fonts
 Masir relies on two primary typefaces, configured completely offline:
-- **English / Latin:** `Cube` (sans-serif)
-- **Persian (Fa) / RTL:** `IRANYekan` (regular, medium, bold)
+- **English / Latin:** `Sora Variable` (sans-serif)
+- **Persian (Fa) / RTL:** `Estedad` (regular, medium, bold)
 - copy them from resana-pack/fonts into thismicroservice dir
 
 ### Setup Instructions for Microservices
@@ -19,8 +19,8 @@ Masir relies on two primary typefaces, configured completely offline:
 2. Define the `@font-face` rules in your main CSS file (e.g., `globals.css`).
 3. Set global fallbacks based on `lang` or `dir` attributes:
 ```css
-html[lang="fa"], html[dir="rtl"] { font-family: 'IRANYekan', Tahoma, sans-serif; }
-html[lang="en"], html[dir="ltr"] { font-family: 'Cube', -apple-system, sans-serif; }
+html[lang="fa"], html[dir="rtl"] { font-family: 'Estedad', Tahoma, sans-serif; }
+html[lang="en"], html[dir="ltr"] { font-family: 'Sora Variable', -apple-system, sans-serif; }
 ```
 
 ## 3. Theming & Design Tokens

@@ -63,8 +63,8 @@ All microservices MUST support both Persian (`fa`) and English (`en`) locales:
 - **HTML Element**: `<html lang="..." dir="...">` set on server-rendered layouts and maintained across route changes.
 
 ### Font Requirements
-- **Persian**: Primary font stack: `'IRANYekan', Tahoma, sans-serif` loaded from local `/fonts/iranyekan-*.woff`
-- **English**: Primary font stack: `'Cube', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif` loaded from local `/fonts/cube.woff`
+- **Persian**: Primary font stack: `'Estedad', Tahoma, sans-serif` from the bundled UI package
+- **English**: Primary font stack: `'Sora Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif` from the bundled UI package
 - **Offline / Self-contained**: No external Google Fonts CDN. All font files reside in `/public/fonts`.
 
 ---

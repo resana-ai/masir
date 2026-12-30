@@ -64,11 +64,11 @@ export function ActionForm<T>({
   "aria-label"?: string;
 }) {
   const [key, setKey] = useState(() => crypto.randomUUID());
-  const ref = useRef<HTMLFormElement>(null);
   // Next keeps a page that was left in the document, hidden. After a save that led to another page (a redirect gives no
   // result here), the next visit must not find the old text; what was typed but not sent stays.
   const sent = useRef(false);
-  // React empties a form after every action, also one the API refused; nobody should have to type it all again
+  // React resets the form when the action commits. A second, earlier reset can
+  // clear the next entry's fields while the person is already filling them in.
   const hold = useRef(false);
   const [visit, setVisit] = useState(0);
   useEffect(
@@ -82,14 +82,10 @@ export function ActionForm<T>({
     sent.current = true;
     const result = await action(form);
     sent.current = false;
-    hold.current = !result.ok || keep;
+    hold.current = !result.ok || (keep && !reset);
     report(result, success);
     if (result.ok) {
       setKey(crypto.randomUUID());
-      if (reset) {
-        hold.current = false;
-        ref.current?.reset();
-      }
       onSuccess?.(result);
     }
     return result;
@@ -98,7 +94,6 @@ export function ActionForm<T>({
   return (
     <form
       key={visit}
-      ref={ref}
       id={id}
       action={dispatch}
       onReset={(event) => {

@@ -3,6 +3,33 @@ import { Activity } from "react";
 import { expect, it, vi } from "vitest";
 import { ActionForm } from "./action-form";
 
+it("resets a successful action only once, including when reset takes precedence over keep", async () => {
+  const saved: FormData[] = [];
+  const action = async (data: FormData) => {
+    saved.push(data);
+    return { ok: true as const, data: undefined };
+  };
+  const editor = (reset: boolean) => (
+    <ActionForm action={action} reset={reset} keep aria-label="Entry">
+      <input name="title" aria-label="Title" />
+      <button type="submit">Save</button>
+    </ActionForm>
+  );
+  const { rerender } = render(editor(false));
+  const title = screen.getByLabelText("Title");
+  fireEvent.change(title, { target: { value: "اندیشه" } });
+  await act(async () => fireEvent.click(screen.getByText("Save")));
+  expect(title).toHaveValue("اندیشه");
+
+  rerender(editor(true));
+  const resets = vi.fn();
+  screen.getByRole("form", { name: "Entry" }).addEventListener("reset", resets);
+  await act(async () => fireEvent.click(screen.getByText("Save")));
+  expect(saved.map((data) => data.get("title"))).toEqual(["اندیشه", "اندیشه"]);
+  expect(title).toHaveValue("");
+  expect(resets).toHaveBeenCalledTimes(1);
+});
+
 const page = (mode: "visible" | "hidden", action: () => Promise<never>) => (
   <Activity mode={mode}>
     <ActionForm action={action}>

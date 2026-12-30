@@ -1,15 +1,19 @@
-# UI Typography Rules
+# Typography in Masir
 
-## 1. Custom Fonts
-The Masir user interface must exclusively use the special fonts declared in `masir-web/public/fonts`:
+## Load the UI fonts
 
-- **Persian/RTL (IRANYekan)**:
-  - `iranyekan-regular.woff` (Normal, 400)
-  - `iranyekan-medium.woff` (Medium, 500)
-  - `iranyekan-bold.woff` (Bold, 700)
+Import `@resana/ui/fonts.css` once in the root layout. The UI package ships Estedad and loads the bundled Sora and Vazirmatn variable fonts. The browser can render both languages without calling an external font provider.
 
-- **English/LTR (Cube)**:
-  - `cube.woff` (Normal, 400)
+| Content | Type family | Direction |
+| --- | --- | --- |
+| English interface and Latin text | Sora Variable | Left to right |
+| Persian interface | Estedad with Vazirmatn Variable as fallback | Right to left |
+| Commands and identifiers | System monospace | Left to right |
 
-## 2. Implementation
-These fonts must be integrated globally using Tailwind CSS (`globals.css` and `@theme` configuration). All components must inherit these fonts dynamically based on the active locale via the `i18n.ts` helper `getFontFamily()`. Hardcoding other font families (e.g., Arial, Roboto) is strictly prohibited.
+## Check both languages
+
+1. Set the document language and direction together when switching locales.
+2. Inherit the shared typography tokens in forms, menus, tables and buttons. Keep code fragments and identifiers in a separate left-to-right span.
+3. Load the page with external font requests blocked. Check the first heading and a form label after reload, then increase text size to 200% and confirm the controls still fit.
+
+The [font declarations](../../packages/ui/src/fonts.css) and [style tokens](../../packages/ui/src/styles.css) define the active families and fallbacks.
