@@ -22,7 +22,7 @@ Tell Masir which role you want and how many hours you have this week. The assist
 </p>
 
 <p align="center">
-<a href="docs/guide/en/index.md">Start here</a> · <a href="docs/guide/en/features.md">Features</a> · <a href="docs/guide/en/agents.md">AI agents</a> · <a href="docs/guide/en/deployment.md#deploy-kubernetes">Kubernetes</a> · <a href="docs/guide/en/deployment.md#deploy-infrastructure">OpenTofu &amp; Terraform</a> · <a href="docs/guide/en/interfaces.md">API and MCP</a> · <a href="docs/explore.html">Interactive manual</a>
+<a href="docs/guide/en/index.md">Start here</a> · <a href="docs/guide/en/features.md">Features</a> · <a href="docs/guide/en/agents.md">AI agents</a> · <a href="docs/guide/en/deployment.md#deploy-kubernetes">Kubernetes</a> · <a href="docs/guide/en/deployment.md#deploy-infrastructure">OpenTofu &amp; Terraform</a> · <a href="docs/guide/en/interfaces.md">API and MCP</a> · <a href="docs/explore.html">Interactive manual (open from checkout)</a>
 </p>
 
 <p align="center">
@@ -48,7 +48,9 @@ Build a week of practice around the skill you need next. Choose a target role, s
 
 Choose one target role and rate the skills you already use. Reserve two short sessions for a specific gap. Finish a milestone, record the evidence and revise the next week when your schedule changes.
 
-![Masir workspace in English](docs/images/workspace.png)
+**[Check how much of the eight-hour study plan is complete before starting the SQL exercise.](docs/guide/en/features.md#topic-weekly-plan)**
+
+![Check how much of the eight-hour study plan is complete before starting the SQL exercise.](docs/images/workspace.png)
 
 ### Follow the workflow
 
@@ -60,14 +62,14 @@ Choose one target role and rate the skills you already use. Reserve two short se
 | 2 | [Make and start a roadmap](docs/guide/en/features.md#topic-make-roadmap) | Read the order of milestones and the time commitment before starting the plan. |
 | 3 | [Finish a milestone](docs/guide/en/features.md#topic-finish-milestone) | Finish or skip each prerequisite, then check the change in the skill level. |
 
-**[Track your readiness for a data analyst role.](docs/guide/en/features.md)**
+**[Compare the 67% readiness estimate for Data Analyst with the 85% target.](docs/guide/en/features.md#topic-choose-goal)**
 
-![Track your readiness for a data analyst role.](docs/images/workflow.png)
+![Compare the 67% readiness estimate for Data Analyst with the 85% target.](docs/images/workflow.png)
 
 > [!TIP]
 > **The milestone has a concrete piece of evidence.** Choose an exercise you can finish this week. Link the artifact to its milestone. Compare any AI rewrite with your original reflection and undo unsupported changes before saving.
 
-**[Rate the skills behind the goal and use the gaps to choose the next exercise.](docs/guide/en/features.md)**
+**[Rate the skills behind the goal and use the gaps to choose the next exercise.](docs/guide/en/features.md#topic-rate-skills)**
 
 ![Rate the skills behind the goal and use the gaps to choose the next exercise.](docs/images/detail.png)
 
@@ -75,9 +77,9 @@ Choose one target role and rate the skills you already use. Reserve two short se
 
 Add a book or course you already use. Save a question in your own words and return to it when a review is due. Reveal the answer, compare it with what you remembered and reopen the original notes for context.
 
-**[Track progress and notes across your own books and courses.](docs/guide/en/features.md)**
+**[Track progress across a book, a video and other resources in your library.](docs/guide/en/features.md#topic-own-library)**
 
-![Track progress and notes across your own books and courses.](docs/images/page.png)
+![Track progress across a book, a video and other resources in your library.](docs/images/page.png)
 
 ## AI agents and human review
 
@@ -120,7 +122,7 @@ sequenceDiagram
 > [!CAUTION]
 > An AI estimate can overstate progress. Attach an example of the work and compare it with the milestone criteria before recording mastery.
 
-**[Reveal a review card’s answer and return to the original notes.](docs/guide/en/features.md)**
+**[Reveal a review card’s answer and return to the original notes.](docs/guide/en/features.md#topic-review-cards)**
 
 ![Reveal a review card’s answer and return to the original notes.](docs/images/context.png)
 
