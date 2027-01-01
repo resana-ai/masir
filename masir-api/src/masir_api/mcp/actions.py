@@ -26,7 +26,7 @@ from fastapi.params import Query as QueryMarker
 from fastapi.routing import APIRoute
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 from pydantic_core import to_jsonable_python
 
 from masir_api.core_auth import Principal, passed_the_gate
@@ -92,7 +92,23 @@ HINTS = {
     "year": "Jalali year, for example 1405",
     "week": "Jalali week of the year, 1 to 53",
     "month": "Jalali month, 1 to 12",
+    "quiet_hours_start": "Start of silence, local HH:MM only. آغاز سکوت یادآورها به وقت محلی، بدون ثانیه",
+    "quiet_hours_end": "End of silence, local HH:MM only, possibly the next day. پایان سکوت یادآورها به وقت محلی، بدون ثانیه",
 }
+
+
+def _whole_minute(value: Any) -> Any:
+    """Accept a local HH:MM:00 copied from the settings response. Never round or convert a zone."""
+    if isinstance(value, str) and len(value) == 8 and value.endswith(":00"):
+        return value[:5]
+    return value
+
+
+QuietMinute = Annotated[
+    str,
+    Field(strict=True, min_length=5, max_length=5, pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$"),
+    BeforeValidator(_whole_minute),
+]
 
 
 @dataclass(frozen=True)
@@ -210,7 +226,16 @@ ACTIONS = (
     Action("close_cohort", "critical", "POST /org/cohorts/{cohort_id}/close", PROGRAM, "Close a learning program (cohort) for good, so that nobody can join any more."),
     # reminders, connections and the account
     Action("get_reminder_settings", "read", "GET /me/settings/notifications", "/reminders", "Read the person's reminder settings: channel, days, times and quiet hours."),
-    Action("update_reminder_settings", "write", "PUT /me/settings/notifications", "/reminders", "Change reminders: channel, days, times, quiet hours, or pause and resume them. Send only what changes.", undo="update_reminder_settings with the earlier values"),
+    Action(
+        "update_reminder_settings", "write", "PUT /me/settings/notifications", "/reminders",
+        "Change reminder settings. Send only the requested changes to the channel, schedule, quiet hours or pause status. "
+        "For quiet hours (ساعات سکوت یادآورها), use quiet_hours_start then quiet_hours_end in local 24-hour HH:MM "
+        "with ASCII digits only, without seconds, Z or a UTC offset. Keep that order across midnight. "
+        "Omit all unrelated fields. "
+        "After success confirm only the requested settings from the result, giving times in the same order and format.",
+        undo="update_reminder_settings with the earlier values",
+        narrow=(("quiet_hours_start", QuietMinute), ("quiet_hours_end", QuietMinute)),
+    ),
     Action("list_connections", "read", "GET /me/connections", "/account", "List which Resana products may tell Masir about the person's skills."),
     Action("set_connection", "critical", "PUT /me/connections/{kind}", "/account", "Connect or disconnect another Resana product. It is the person's consent, and disconnecting deletes what it brought in."),
     Action("list_skill_evidence", "read", "GET /me/evidence/history", "/evidence", "Search the signed-in person’s full skill evidence by title, source or skill. For an assistant this returns only a link to the private history.", without=("page",)),
@@ -443,7 +468,9 @@ def in_address(name: str, value: Any) -> str:
     try:
         return path_id(name, value)
     except CoreError as exc:
-        raise ToolError(f"invalid-field: {name} is not an id. Nothing was changed. Read the id from a list first.") from exc
+        raise ToolError(
+            f"invalid-field: {name} is not an id. Nothing was changed. Read the id from a list first."
+        ) from exc
 
 
 async def _ask_the_route(
@@ -489,6 +516,8 @@ async def run(action: Action, ctx: Context, given: dict[str, Any]) -> dict[str, 
     person = await caller(ctx, None)
     scope = scope_of(action)
     fields = inputs(action)
+    if action.name == "update_reminder_settings" and asked(ctx).keys() - {field.name for field in fields}:
+        raise ToolError("invalid-field: unknown reminder setting. Nothing was changed.")
     # an empty value means "not said"; the routes keep what is not sent
     values = {
         f.name: value
@@ -501,7 +530,9 @@ async def run(action: Action, ctx: Context, given: dict[str, Any]) -> dict[str, 
             in_address(field.name, values[field.name])  # before a person is asked to agree
     link = _address(action, values)
     if person_only(action) and not person.is_human and not person.assistant:
-        raise ToolError(f"forbidden: only the person or Resana's own assistant may do this. Nothing was changed: {link}")
+        raise ToolError(
+            f"forbidden: only the person or Resana's own assistant may do this. Nothing was changed: {link}"
+        )
     # an assistant without the right gets the page to pass on: a link reads nothing and changes nothing
     opened = action.name in OPENED or not person_only(action)
     if action.kind == "critical" or (not person.is_human and (not opened or scope not in person.scopes)):
@@ -552,9 +583,7 @@ async def _execute(
     return answer | _result(action, raw, part, pages, progress_only=given.get("progress_only") is True)
 
 
-def _result(
-    action: Action, raw: Any, part: int, pages: dict[str, int], *, progress_only: bool
-) -> dict[str, Any]:
+def _result(action: Action, raw: Any, part: int, pages: dict[str, int], *, progress_only: bool) -> dict[str, Any]:
     answer: dict[str, Any] = {}
     if action.name in {"get_reminder_settings", "update_reminder_settings"}:
         # The signed-in HTTP page uses the owner field. A model already works

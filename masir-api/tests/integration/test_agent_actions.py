@@ -1,6 +1,7 @@
 """Everything a page can do has a tool or a reason, and a tool never does more than its route and class allow."""
 
 import json
+import re
 from collections.abc import Awaitable, Callable
 from datetime import date
 from pathlib import Path
@@ -153,7 +154,6 @@ async def test_a_critical_action_only_gives_the_page(client: httpx.AsyncClient, 
     assert "ABCD-EFGH" not in str(code)  # an invitation is a key: it does not travel on
 
 
-
 def test_only_approved_scopes_are_open_to_assistants() -> None:
     opened = {one["name"]: one for one in manifest()["scopes"] if one.get("agent")}
     today = {"masir.roles:read", "masir.goals:read", "masir.goals:write"}
@@ -231,7 +231,11 @@ async def a_task(client: httpx.AsyncClient, catalogue: Catalogue) -> Case:
     year, number = week().split("/")
     task = await made(client, f"/weekly-plans/{year}/{number}/tasks", {"title": "Read chapter 2", "estimated_hours": 1})
     [own] = [one for one in task["tasks"] if one["title"] == "Read chapter 2"] if "tasks" in task else [task]
-    return "remove_weekly_task", {"year": int(year), "week": int(number), "task_id": own["id"]}, f"/weekly-plans/{week()}"
+    return (
+        "remove_weekly_task",
+        {"year": int(year), "week": int(number), "task_id": own["id"]},
+        f"/weekly-plans/{week()}",
+    )
 
 
 async def a_step(client: httpx.AsyncClient, catalogue: Catalogue) -> Case:
@@ -272,7 +276,11 @@ async def test_an_opened_group_is_only_for_our_assistant_and_its_person(
     before = await ours(client, page)
 
     decide(core, monkeypatch, "allow", "approval-1")
-    for app in (outside_app(), auth(aud="resana", act={"sub": "agt_app_1"}, azp="app_1"), agent(act={"sub": "resana-core"}, azp="key_1")):
+    for app in (
+        outside_app(),
+        auth(aud="resana", act={"sub": "agt_app_1"}, azp="app_1"),
+        agent(act={"sub": "resana-core"}, azp="key_1"),
+    ):
         assert "own assistant" in await error(client, tool, app, **given)
     assert await ours(client, page) == before
 
@@ -317,7 +325,10 @@ async def test_the_way_through_a_tool_opens_nothing_else(client: httpx.AsyncClie
     # the same token straight at the same routes, also right after a tool was let through
     for method, path in (("GET", f"/me/library/{item['id']}"), ("GET", "/me/cards"), ("GET", "/me/study-groups")):
         assert (await client.request(method, f"/api/v1{path}", headers=agent())).status_code == 403
-    with pytest.raises(ValueError, match="own assistant"), passed_the_gate(Principal(sub="sara", kind="agent", agent="x")):
+    with (
+        pytest.raises(ValueError, match="own assistant"),
+        passed_the_gate(Principal(sub="sara", kind="agent", agent="x")),
+    ):
         pass
 
 
@@ -379,7 +390,9 @@ async def test_no_id_leads_a_tool_to_another_address(
     async def sara(*_: Any) -> Principal:
         return Principal(sub="sara", scopes=frozenset(AGENT_SCOPES), kind="agent", agent="resana", assistant=True)
 
-    with_ids = [(action, names) for action in ACTIONS if (names := [f.name for f in inputs(action) if f.place == "path"])]
+    with_ids = [
+        (action, names) for action in ACTIONS if (names := [f.name for f in inputs(action) if f.place == "path"])
+    ]
     assert len(with_ids) > 40
     with monkeypatch.context() as patched:
         patched.setattr(actions, "caller", sara)
@@ -435,6 +448,97 @@ async def test_library_progress_omits_private_fields_and_counts_every_matched_it
     full = await ok(client, "list_my_library", agent(), sort="title")
     assert full["result"][0]["notes"] == "PRIVATE-LIBRARY-NOTE"
     assert "progress" not in full
+
+
+async def test_quiet_hours_tool_distinguishes_silence_from_scheduling(client: httpx.AsyncClient) -> None:
+    listed = (await rpc(client, "tools/list")).json()["result"]["tools"]
+    tool = next(entry for entry in listed if entry["name"] == "update_reminder_settings")
+    description = tool["description"]
+    assert "quiet hours" in description and "سکوت" in description
+    assert description.index("quiet_hours_start") < description.index("quiet_hours_end")
+    assert "HH:MM" in description and "offset" in description
+    fields = tool["inputSchema"]["properties"]
+    for key, persian in (("quiet_hours_start", "آغاز"), ("quiet_hours_end", "پایان")):
+        hint = fields[key]["description"]
+        assert "HH:MM" in hint and persian in hint
+        assert key not in tool["inputSchema"].get("required", [])
+        [clock] = [part for part in fields[key]["anyOf"] if part["type"] != "null"]
+        assert clock["type"] == "string" and "format" not in clock
+        assert clock["minLength"] == clock["maxLength"] == 5
+        pattern = clock["pattern"]
+        assert pattern.startswith("^") and pattern.endswith("$")
+        for valid in ("00:00", "09:05", "18:42", "23:59"):
+            assert re.search(pattern, valid)
+        for invalid in ("8:05", "۲۲:۱۵", "24:00", "22:60", "09:00:00", "09:00Z", "09:00+03:30"):
+            assert not re.search(pattern, invalid)
+    for key in ("weekly_plan_time", "midweek_time", "summary_time"):
+        assert any(part.get("format") == "time" for part in fields[key]["anyOf"])
+
+
+async def test_quiet_hours_accept_a_whole_minute_from_an_existing_client(
+    client: httpx.AsyncClient, core: FakeCore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    decide(core, monkeypatch, "allow")
+    page = "/api/v1/me/settings/notifications"
+    saved = await client.put(
+        page, headers=auth(), json={"quiet_hours_start": "23:59:00", "quiet_hours_end": "06:15:30"}
+    )
+    assert saved.status_code == 200
+    before = saved.json()
+    assert before["quiet_hours_end"] == "06:15:30"
+    for key, clock in (("quiet_hours_start", "00:00:00"), ("quiet_hours_end", "23:59:00")):
+        changes = {key: clock}
+        result = await ok(client, "update_reminder_settings", agent(), **changes)
+        assert core.sent("/policies/check")[-1]["arguments"] == changes
+        expected = {**before, **changes}
+        assert result["result"] == {k: v for k, v in expected.items() if k != "user_id"}
+        assert (await client.get(page, headers=auth())).json() == expected
+        before = expected
+
+
+@pytest.mark.parametrize("key", ["quiet_hours_start", "quiet_hours_end"])
+async def test_invalid_quiet_hours_leave_all_reminders_untouched(
+    client: httpx.AsyncClient, core: FakeCore, monkeypatch: pytest.MonkeyPatch, key: str
+) -> None:
+    decide(core, monkeypatch, "allow")
+    page = "/api/v1/me/settings/notifications"
+    before = (await client.get(page, headers=auth())).json()
+    changes = {"quiet_hours_start": "19:15", "quiet_hours_end": "07:05", "midweek_enabled": False}
+    for invalid in (
+        "24:00",
+        "22:60",
+        "8:05",
+        "08:05:01",
+        "08:05:00.1",
+        "08:05Z",
+        "08:05:00+03:30",
+        "08:05-03:30",
+        "۰۸:۰۵",
+        " 08:05",
+        "08:05\n",
+        "",
+        3600,
+        True,
+    ):
+        await error(client, "update_reminder_settings", agent(), **{**changes, key: invalid})
+    await error(client, "update_reminder_settings", agent(), **changes, quiet_hours_offset="+03:30")
+    assert not core.sent("/policies/check") and not core.sent("/approvals")
+    assert (await client.get(page, headers=auth())).json() == before
+
+
+@pytest.mark.parametrize(("start", "end"), [("23:05", "06:45"), ("13:10", "14:25")])
+async def test_changing_quiet_hours_preserves_the_reminder_schedule(
+    client: httpx.AsyncClient, core: FakeCore, monkeypatch: pytest.MonkeyPatch, start: str, end: str
+) -> None:
+    decide(core, monkeypatch, "allow")
+    page = "/api/v1/me/settings/notifications"
+    saved = await client.put(page, headers=auth(), json={"midweek_enabled": False, "weekly_plan_time": "09:35"})
+    assert saved.status_code == 200
+    expected = {**saved.json(), "quiet_hours_start": start + ":00", "quiet_hours_end": end + ":00"}
+    response = await ok(client, "update_reminder_settings", agent(), quiet_hours_start=start, quiet_hours_end=end)
+    assert response["status"] == "ok"
+    assert (await client.get(page, headers=auth())).json() == expected
+    assert response["result"] == {key: value for key, value in expected.items() if key != "user_id"}
 
 
 async def test_reminder_tools_keep_the_owner_out_of_model_results(
