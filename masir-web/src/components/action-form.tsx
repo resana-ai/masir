@@ -42,6 +42,7 @@ export function ActionForm<T>({
   action,
   success,
   onSuccess,
+  onClearDraft,
   reset = false,
   keep = false,
   className,
@@ -55,6 +56,8 @@ export function ActionForm<T>({
   /** Toast after success when the action itself returns no message. */
   success?: string;
   onSuccess?: (result: Extract<ActionResult<T>, { ok: true }>) => void;
+  /** A successful save can remove this editor only if no later edits need it. */
+  onClearDraft?: (result: Extract<ActionResult<T>, { ok: true }>) => void;
   /** Clear the inputs after success (note boxes, "add" forms). */
   reset?: boolean;
   /** Leave what was typed after success too, for a form the person comes back to. */
@@ -94,6 +97,7 @@ export function ActionForm<T>({
     if (result.ok) {
       setKey(crypto.randomUUID());
       onSuccess?.(result);
+      if (!hold.current && !editedAfterSubmit.current) onClearDraft?.(result);
     }
     return result;
   }, null);

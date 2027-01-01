@@ -119,7 +119,7 @@ function ItemCards({ item, drafts: canDraft }: { item: string; drafts: boolean |
       <div ref={suggestions} id={region} aria-live="polite" className="grid gap-4">
         {canDraft && drafts && !drafts.length ? <p className="text-sm text-muted">{t("draftNone")}</p> : null}
         {canDraft && drafts?.map((draft) => (
-          <ActionForm key={JSON.stringify([draft.quote, draft.question])} action={addCard} success={t("kept")} onSuccess={() => remove(draft)} className="grid gap-3 rounded-card border border-line p-4">
+          <ActionForm key={JSON.stringify([draft.quote, draft.question])} action={addCard} success={t("kept")} onClearDraft={() => remove(draft)} className="grid gap-3 rounded-card border border-line p-4">
             <input type="hidden" name="item_id" value={item} />
             <input type="hidden" name="made_by" value="ai" />
             <input type="hidden" name="quote" value={draft.quote} />
