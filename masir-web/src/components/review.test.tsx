@@ -193,6 +193,27 @@ it("a month shows only the parts it was given", async () => {
   expect(screen.queryByText(fa.month.finished)).toBeNull();
 });
 
+it("keeps exactly the chosen parts when retrying a refused monthly share", async () => {
+  shareMonth.mockResolvedValueOnce({
+    ok: false, error: { status: 422, title: "Check report", fields: { note: "Invalid" } },
+  }).mockResolvedValueOnce({ ok: true, data: { token: "retry" } });
+  show(<MonthShare year={1405} month={10} shared="در ۲ دی" name="سارا" />);
+  const readiness = screen.getByRole("checkbox", { name: fa.month.readiness });
+  const tasks = screen.getByRole("checkbox", { name: fa.month.tasks });
+  fireEvent.click(readiness);
+  fireEvent.click(tasks);
+  press(fa.month.shareAgain);
+  expect(await screen.findByText("Check report")).toBeVisible();
+  expect(readiness).not.toBeChecked();
+  expect(tasks).toBeChecked();
+  press(fa.month.shareAgain);
+  expect(await screen.findByText(/\/shared\/retry$/)).toBeVisible();
+  expect(shareMonth).toHaveBeenCalledTimes(2);
+  for (const [form] of shareMonth.mock.calls) {
+    expect((form as FormData).getAll("parts")).toEqual(["milestones", "finished", "tasks"]);
+  }
+});
+
 it("the link of a shared month is shown once and can be ended", async () => {
   shareMonth.mockResolvedValue({ ok: true, data: { token: "secret" } });
   show(<MonthShare year={1405} month={10} shared="در ۲ دی" name="سارا" />);
