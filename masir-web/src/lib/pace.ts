@@ -1,3 +1,4 @@
+import { todayIsoInTehran } from "@resana/ui/jalali";
 import type { Roadmap } from "./types";
 
 const DAY = 86_400_000;
@@ -26,6 +27,8 @@ export function paceOf(steps: Step[], weeklyHours: number, readyBy: string | nul
   if (max <= 0 || weeklyHours <= 0) return null;
   const pace: Pace = { min: Math.ceil(min), max: Math.ceil(max), ends: new Date(now + (max / weeklyHours) * 7 * DAY).toISOString() };
   if (!readyBy) return pace;
-  const weeks = Math.max(0, (Date.parse(`${readyBy.slice(0, 10)}T00:00:00Z`) - now) / (7 * DAY));
+  // A target is a calendar date. At any hour, this day next week is still a full week away.
+  const today = todayIsoInTehran(new Date(now));
+  const weeks = Math.max(0, (Date.parse(readyBy.slice(0, 10)) - Date.parse(today)) / (7 * DAY));
   return { ...pace, weeks: Math.floor(weeks), needed: weeks > 0 ? Math.ceil(max / weeks) : undefined };
 }
