@@ -10,6 +10,7 @@ import { flag, int, list, pathId, settle, text } from "./actions";
 import { call } from "./api/raw";
 import { ORG_COOKIE } from "./constants";
 import { env } from "./env";
+import { latin } from "./form";
 import { getMe } from "./session";
 import type { CalendarWeek, CardDraft, LinkFacts, SkillSuggestion } from "./types";
 import { thisWeek } from "./week";
@@ -40,6 +41,8 @@ function ratings(form: FormData) {
     });
 }
 
+const WHOLE_NUMBER = /^(?:\d+|\d{1,3}([,٬ \u00a0\u202f])\d{3}(?:\1\d{3})*)$/u;
+
 /** Validate before posting any ratings. A blank price removes a limit, while zero means free courses only. */
 async function goalInputs(form: FormData, creating: boolean) {
   const hours = toLatinDigits(text(form, "weekly_hours") ?? "");
@@ -55,7 +58,7 @@ async function goalInputs(form: FormData, creating: boolean) {
   if (changeTarget && (!/^\d{2}$/.test(target) || Number(target) < 50 || Number(target) > 90)) {
     fields.target_readiness = t("invalidField");
   }
-  if (price && (!/^(?:\d+|\d{1,3}([,٬ \u00a0\u202f])\d{3}(?:\1\d{3})*)$/u.test(price) || budget === undefined || budget > 1_000_000_000)) {
+  if (price && (!WHOLE_NUMBER.test(price) || budget === undefined || budget > 1_000_000_000)) {
     fields.max_price = t("invalidCourseBudget");
   }
   if (Object.keys(fields).length) return { ok: false as const, error: { status: 422, title: t("invalid"), fields } };
@@ -135,17 +138,32 @@ export async function importSkills(): Promise<ActionResult<{ suggestions: SkillS
 
 // ---- roadmaps
 
+/** Null is an intentional blank. Invalid input must never trigger a default or a partial save. */
+function duration(form: FormData, name: string, max: number): number | null | undefined {
+  const raw = text(form, name);
+  if (raw === undefined) return null;
+  if (!WHOLE_NUMBER.test(toLatinDigits(raw))) return undefined;
+  const value = Number(latin(raw));
+  return value >= 1 && value <= max ? value : undefined;
+}
+
+async function invalidPlanField(field: string, message: "invalidField" | "taskMinutes" | "weekLimit" | "milestoneHours" | "milestoneOrder") {
+  const t = await getTranslations("errors");
+  return { ok: false as const, error: { status: 422, title: t("invalid"), fields: { [field]: t(message) } } };
+}
+
 /** Making a roadmap takes a while: the page then follows the job in its address. */
 export async function createRoadmap(form: FormData): Promise<ActionResult> {
   const goal = pathId(form, "goal_id");
-  const weeks = int(form, "max_weeks");
+  const weeks = duration(form, "max_weeks", 104);
+  if (weeks === undefined) return invalidPlanField("max_weeks", "weekLimit");
   const job = await send<{ job_id: string }>("POST", "/roadmaps", {
     goal_id: goal,
     mode: flag(form, "ai") ? "full" : "simple",
     options: {
       include_practice_projects: flag(form, "projects"),
       language_preference: text(form, "language"),
-      ...(weeks === undefined ? {} : { max_weeks: weeks }),
+      ...(weeks === null ? {} : { max_weeks: weeks }),
     },
   });
   if (job.ok && job.data) await go(`/goals/${goal}/roadmaps?job=${job.data.job_id}`);
@@ -163,11 +181,21 @@ export async function setMilestoneStatus(form: FormData): Promise<ActionResult> 
 }
 
 export async function editMilestone(form: FormData): Promise<ActionResult> {
+  const title = text(form, "title");
+  const description = text(form, "description");
+  if (!title) return invalidPlanField("title", "invalidField");
+  if (!description) return invalidPlanField("description", "invalidField");
+  const maxStoredHours = 2_147_483_647; // PostgreSQL integer columns
+  const min = duration(form, "estimated_hours_min", maxStoredHours);
+  const max = duration(form, "estimated_hours_max", maxStoredHours);
+  if (min == null) return invalidPlanField("estimated_hours_min", "milestoneHours");
+  if (max == null) return invalidPlanField("estimated_hours_max", "milestoneHours");
+  if (max < min) return invalidPlanField("estimated_hours_max", "milestoneOrder");
   return send("PUT", milestone(form), {
-    title: text(form, "title"),
-    description: text(form, "description"),
-    estimated_hours_min: int(form, "estimated_hours_min"),
-    estimated_hours_max: int(form, "estimated_hours_max"),
+    title,
+    description,
+    estimated_hours_min: min,
+    estimated_hours_max: max,
   });
 }
 
@@ -188,10 +216,12 @@ const week = (form: FormData) => `/weekly-plans/${pathId(form, "year")}/${pathId
 const ofGoal = (form: FormData) => `?goal_id=${pathId(form, "goal_id")}`;
 
 export async function finishTask(form: FormData): Promise<ActionResult> {
+  const minutes = duration(form, "actual_minutes", 6000);
+  if (minutes === undefined) return invalidPlanField("actual_minutes", "taskMinutes");
   return send("POST", `${week(form)}/tasks/${pathId(form, "task_id")}/complete`, {
     status: text(form, "status") ?? "completed",
     alternative_resource_id: text(form, "alternative_resource_id") ?? null,
-    actual_minutes: int(form, "actual_minutes") ?? null,
+    actual_minutes: minutes,
     note: text(form, "note") ?? null,
   });
 }
