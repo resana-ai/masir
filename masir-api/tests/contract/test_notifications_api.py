@@ -46,7 +46,9 @@ async def test_connections_are_off_until_the_person_turns_them_on(client: httpx.
     assert {c["kind"]: c["enabled"] for c in listed} == dict.fromkeys(["tavan", "tajrobe", "sohbat", "jaryan"], False)
     on = await client.put("/api/v1/me/connections/tavan", json={"enabled": True}, headers=auth())
     assert on.json()["enabled"] is True
-    assert (await client.put("/api/v1/me/connections/github", json={"enabled": True}, headers=auth())).status_code == 422
+    assert (
+        await client.put("/api/v1/me/connections/github", json={"enabled": True}, headers=auth())
+    ).status_code == 422
 
 
 @pytest.fixture
@@ -57,7 +59,9 @@ async def saturday(client: httpx.AsyncClient, catalogue: Catalogue) -> datetime:
         session.add(NudgeSettings(user_id="sara"))
         await session.commit()
         settings = await session.get_one(NudgeSettings, "sara")
-    due = compute_next_occurrence(datetime.now(UTC), settings.timezone, settings.weekly_plan_weekday, settings.weekly_plan_time)
+    due = compute_next_occurrence(
+        datetime.now(UTC), settings.timezone, settings.weekly_plan_weekday, settings.weekly_plan_time
+    )
     return due + timedelta(minutes=5)
 
 
@@ -74,7 +78,9 @@ async def test_a_reminder_is_sent_once_through_core(core: FakeCore, saturday: da
     assert message["recipient"] == {"user_id": "sara"}
     assert message["data"]["link"] == "https://masir.test/week"
     async with session_scope() as session:
-        [row] = (await session.scalars(UserNotification.__table__.select().with_only_columns(UserNotification.status))).all()
+        [row] = (
+            await session.scalars(UserNotification.__table__.select().with_only_columns(UserNotification.status))
+        ).all()
     assert row == "sent"
 
 
