@@ -1,3 +1,6 @@
+# Native jobs export each web image by digest before joining the versioned index.
+variable "NATIVE_BY_DIGEST" { default = "false" }
+
 variable "VERSION" {
   default = "0.0.0"
 }
@@ -27,7 +30,7 @@ target "web" {
   inherits = ["base"]
   context = "."
   dockerfile = "deploy/docker/next.Dockerfile"
-  tags = [
+  tags = NATIVE_BY_DIGEST == "true" ? [] : [
     "ghcr.io/resana-ai/masir/web:${VERSION}"
   ]
 }
