@@ -6,9 +6,8 @@ import { NativeSelect } from "@resana/ui/select";
 import { Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useEffectEvent, useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { useDebounced } from "./action-form";
 
 const subscribeHydration = () => () => undefined;
 
@@ -24,36 +23,54 @@ export interface FilterSelect {
  */
 export function FilterBar({ search, selects = [] }: { search?: string; selects?: FilterSelect[] }) {
   const t = useTranslations("common");
-  const params = useSearchParams();
+  const incoming = useSearchParams();
+  const address = incoming.toString();
+  const [chosen, chooseAddress] = useOptimistic(address);
+  const params = new URLSearchParams(chosen);
   const pathname = usePathname();
   const router = useRouter();
   // These controls have no form fallback. Before hydration a selection would
   // change the field without updating the URL or the displayed results.
   const ready = useSyncExternalStore(subscribeHydration, () => true, () => false);
   const [pending, start] = useTransition();
-  const [q, setQ] = useState(params.get("q") ?? "");
-  const debounced = useDebounced(q, 350);
+  const [field, setField] = useState({ address, q: incoming.get("q") ?? "", typing: false, requested: null as string | null });
+  // An incoming saved search or history entry replaces the draft. An answer
+  // to our own navigation must leave any newer keystrokes alone.
+  if (field.address !== address) {
+    setField(field.requested === address
+      ? { ...field, address, requested: null }
+      : { address, q: incoming.get("q") ?? "", typing: false, requested: null });
+  }
+  const { q, typing } = field;
 
   const push = (changes: Record<string, string>) => {
-    const next = new URLSearchParams(params.toString());
+    const next = new URLSearchParams(chosen);
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value);
       else next.delete(key);
     }
     next.delete("page");
     const query = next.toString();
-    start(() => router.replace(`${pathname}${query ? `?${query}` : ""}` as never, { scroll: false }));
+    setField({ address, q: changes.q ?? q, typing: false, requested: query });
+    start(() => {
+      chooseAddress(query);
+      return router.replace(`${pathname}${query ? `?${query}` : ""}` as never, { scroll: false });
+    });
   };
 
+  const searchNow = useEffectEvent(() => push({ q }));
   useEffect(() => {
-    if ((params.get("q") ?? "") !== debounced) push({ q: debounced });
-    // only the debounced text drives this effect
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debounced]);
+    if (!typing) return;
+    const timer = setTimeout(() => searchNow(), 350);
+    return () => clearTimeout(timer);
+  }, [q, typing]);
+
+  const choose = (name: string, value: string) => {
+    push(search === undefined ? { [name]: value } : { [name]: value, q });
+  };
 
   const dirty = Boolean(params.get("q") || selects.some((select) => params.get(select.name)));
   const clear = () => {
-    setQ("");
     push({ q: "", ...Object.fromEntries(selects.map((select) => [select.name, ""])) });
   };
 
@@ -70,7 +87,7 @@ export function FilterBar({ search, selects = [] }: { search?: string; selects?:
             type="search"
             disabled={!ready}
             value={q}
-            onChange={(event) => setQ(event.target.value)}
+            onChange={(event) => setField({ ...field, q: event.target.value, typing: true })}
             placeholder={search}
             aria-label={search || t("search")}
             className="ps-9"
@@ -83,7 +100,7 @@ export function FilterBar({ search, selects = [] }: { search?: string; selects?:
           disabled={!ready}
           aria-label={select.label}
           value={params.get(select.name) ?? ""}
-          onChange={(event) => push({ [select.name]: event.target.value })}
+          onChange={(event) => choose(select.name, event.target.value)}
           className={grid ? "w-full" : "min-w-36 flex-1 sm:min-w-40 sm:flex-none"}
         >
           <option value="">{select.label}</option>
