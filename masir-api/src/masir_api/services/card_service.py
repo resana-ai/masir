@@ -140,13 +140,24 @@ async def due_cards(session: AsyncSession, user_id: str) -> DueCards:
 
 async def answer(session: AsyncSession, card: ReviewCard, *, known: bool) -> ReviewCard:
     """Known: it waits longer. Not known: it starts again tomorrow. A card that is not due yet stays as it is."""
-    if card.due_on > today():
-        return card
-    card.box = min(card.box + 1, len(WAIT)) if known else 0
-    card.due_on = today() + timedelta(days=WAIT[max(card.box - 1, 0)])
-    card.reviewed_at = datetime.now(UTC)
+    # Another tab may have answered or removed the card since the route loaded
+    # it. Lock just this card and replace the state cached in this session.
+    current = await session.scalar(
+        select(ReviewCard)
+        .where(ReviewCard.id == card.id, ReviewCard.user_id == card.user_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if current is None:
+        raise not_found("card")
+    day = today()
+    if current.due_on > day:
+        return current
+    current.box = min(current.box + 1, len(WAIT)) if known else 0
+    current.due_on = day + timedelta(days=WAIT[max(current.box - 1, 0)])
+    current.reviewed_at = datetime.now(UTC)
     await session.flush()
-    return card
+    return current
 
 
 async def draft_cards(item: LibraryItem, org_id: str | None) -> list[CardDraft]:

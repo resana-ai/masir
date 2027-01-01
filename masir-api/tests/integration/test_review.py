@@ -37,7 +37,9 @@ async def test_a_card_waits_longer_each_time_it_is_known(client: httpx.AsyncClie
         assert [one["id"] for one in due["due"]] == [made["id"]]
         after = (await client.post(url, json={"known": known}, headers=auth())).json()
         waits.append((datetime.fromisoformat(after["due_on"]).date() - today()).days)
-        again = (await client.post(url, json={"known": True}, headers=auth())).json()  # not due: a second click is nothing
+        again = (
+            await client.post(url, json={"known": True}, headers=auth())
+        ).json()  # not due: a second click is nothing
         assert again["due_on"] == after["due_on"]
     assert waits == [1, 3, 7, 1, 1]
     nothing = (await client.get("/api/v1/me/cards", headers=auth())).json()
@@ -85,11 +87,17 @@ async def test_a_project_keeps_its_steps_check_and_link(client: httpx.AsyncClien
     work = {"done": [step], "self_check": {"works": 2, "explained": 1}, "result_url": "https://git.example/sara/shop"}
     saved = (await client.put(url, json=work, headers=auth())).json()
     assert [one["id"] for one in saved["deliverables"] if one["completed"]] == [step]
-    assert (saved["status"], saved["self_check"], saved["result_url"]) == ("in_progress", work["self_check"], work["result_url"])
+    assert (saved["status"], saved["self_check"], saved["result_url"]) == (
+        "in_progress",
+        work["self_check"],
+        work["result_url"],
+    )
     assert (await client.put(url, json=work | {"done": ["other"]}, headers=auth())).status_code == 422
     assert (await client.put(url, json=work | {"self_check": {"works": 3}}, headers=auth())).status_code == 422
     assert (await client.put(url, json=work, headers=auth("omid"))).status_code == 404
-    await client.post(f"/api/v1/roadmaps/{roadmap['id']}/milestones/{milestone['id']}/complete", json={}, headers=auth())
+    await client.post(
+        f"/api/v1/roadmaps/{roadmap['id']}/milestones/{milestone['id']}/complete", json={}, headers=auth()
+    )
     assert (await client.put(url, json=work, headers=auth())).status_code == 409
 
 
