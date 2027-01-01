@@ -23,7 +23,23 @@ export const playbooks = [
       { en: "Tajrobe · Mentors for this job", fa: "تجربه · منتورهای این شغل" },
     ],
   },
+  {
+    id: "masir_library",
+    en: "Review my reading progress",
+    fa: "مرور پیشرفت مطالعه",
+    steps: [
+      {
+        en: "Masir · Library totals and progress for up to 20 recent books and courses",
+        fa: "مسیر · آمار کتابخانه و پیشرفت مطالعهٔ حداکثر ۲۰ کتاب و دورهٔ اخیر",
+      },
+    ],
+  },
 ] as const;
+
+export const libraryNotice = {
+  en: "This report covers your whole personal library. Notes and links stay in Masir. No AI model is used.",
+  fa: "این گزارش کل کتابخانهٔ شخصی شما را پوشش می‌دهد. یادداشت‌ها و پیوندها در مسیر می‌مانند. از مدل هوش مصنوعی استفاده نمی‌شود.",
+};
 
 export function reviewUrl(context: NonNullable<Context>, lang: Lang, plan: (typeof playbooks)[number]) {
   const url = new URL(context.url);
@@ -79,6 +95,7 @@ export function CopilotReview({ context, locale }: { context: Context; locale: s
         </ol>
         <span>
           {plan.id === "career_plan" && (fa ? "عنوان شغلی را در رسانا وارد کنید. " : "Enter the role in Resana. ")}
+          {plan.id === "masir_library" && libraryNotice[lang] + " "}
           {fa ? "فقط با تأیید شما در رسانا شروع می‌شود" : "Starts only when you confirm in Resana."}
         </span>
       </div>

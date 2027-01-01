@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ArrowUpRight, ListChecks, ScanText, ShieldCheck, Sparkles } from "lucide-react";
 import { useId, useRef, useState, useSyncExternalStore } from "react";
 import type { copilotContext } from "@/lib/copilot";
-import { playbooks, reviewUrl } from "./copilot-review";
+import { libraryNotice, playbooks, reviewUrl } from "./copilot-review";
 
 type Context = NonNullable<ReturnType<typeof copilotContext>>;
 type Plan = (typeof playbooks)[number];
@@ -26,6 +26,7 @@ function suggested(pathname: string): Plan {
     "roles": "career_plan",
     "goals": "career_plan",
     "skills": "career_plan",
+    "saved": "masir_library",
   };
   return playbooks.find((plan) => plan.id === related[section]) ?? playbooks[0];
 }
@@ -120,7 +121,8 @@ function WorkflowPanel({ context, locale, pathname }: Pick<Props, "context" | "l
   const [mode, setMode] = useState<Mode>("actions");
   const plan = playbooks.find((item) => item.id === chosen) ?? playbooks[0];
   const connected = "org" in context;
-  const guided = connected && !["tajrobe_find_session", "tajrobe_choose_mentor"].includes(plan.id);
+  // The library report uses only list_my_library(progress_only=true) in Core.
+  const guided = connected && plan.id !== "masir_library";
   const url = new URL(launcherHref(context, lang, pathname, plan));
   if (guided) url.searchParams.set("guidance", mode);
   return (
@@ -178,11 +180,11 @@ function WorkflowPanel({ context, locale, pathname }: Pick<Props, "context" | "l
           : !connected
           ? (fa ? "در رسانا وارد شوید و فضای کاری و مراحل را بررسی کنید. هنوز هیچ کاری اجرا نشده است." :
             "Sign in to Resana and check your workspace and steps before starting. Nothing has run yet.")
-          : guided ? mode === "raw"
+          : plan.id === "masir_library" ? libraryNotice[lang]
+          : mode === "raw"
           ? (fa ? "فقط سوابق خوانده می‌شود. برای تحلیل به مدل فرستاده نمی‌شود." : "Read the records without sending them to an AI model for analysis.")
           : (fa ? "اگر هوش مصنوعی فعال باشد، رسانا با داده‌های محدود همین مراحل پیشنهاد می‌دهد." :
-            "When AI is available, Resana uses a limited summary of these records to suggest what to check.")
-          : (fa ? "رزرو به تأیید جداگانهٔ شما نیاز دارد." : "Booking requires your separate approval.")}
+            "When AI is available, Resana uses a limited summary of these records to suggest what to check.")}
       </p>
       <Button asChild className="min-h-11 w-full">
         <a href={url.href} rel="noopener noreferrer" target="_blank">

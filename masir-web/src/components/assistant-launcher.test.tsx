@@ -3,12 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { UIProvider } from "@resana/ui/provider";
 import { renderToString } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import { AssistantLauncher, PublicAssistant, useAssistantLauncher } from "./assistant-launcher";
+import { AssistantLauncher, launcherHref, PublicAssistant, useAssistantLauncher } from "./assistant-launcher";
 import { playbooks } from "./copilot-review";
 
 const context = { url: "https://resana.test/copilot", org: "org_example" };
 
-function Header({ locale }: { locale: "fa" | "en" }) {
+function Header({ locale, pathname = "/settings/AN-IDENTIFIER-NOT-TO-SHARE" }: { locale: "fa" | "en"; pathname?: string }) {
   const launcher = useAssistantLauncher();
   return (
     <UIProvider locale={locale}>
@@ -17,7 +17,7 @@ function Header({ locale }: { locale: "fa" | "en" }) {
         {...launcher}
         locale={locale}
         context={context}
-        pathname="/settings/AN-IDENTIFIER-NOT-TO-SHARE"
+        pathname={pathname}
       />
     </UIProvider>
   );
@@ -46,7 +46,7 @@ it.each(["en", "fa"] as const)("prepares a scoped %s workflow without starting i
       expect(url.href).not.toContain("IDENTIFIER");
       expect(url.hash).toBe("");
       expect(dialog.getByText(plan.steps[0][locale])).toBeVisible();
-      if (plan.id.startsWith("tajrobe_") && String(plan.id) !== "tajrobe_sessions") {
+      if (plan.id === "masir_library") {
         expect(dialog.queryByRole("radiogroup")).toBeNull();
         expect(url.searchParams.has("guidance")).toBe(false);
       } else {
@@ -66,6 +66,35 @@ it.each(["en", "fa"] as const)("prepares a scoped %s workflow without starting i
   } finally {
     open.mockRestore();
   }
+});
+
+it.each(["en", "fa"] as const)("offers the private library report without analysis or item data (%s)", async (locale) => {
+  const user = userEvent.setup();
+  const expected = context.url + "?org=org_example&lang=" + locale + "&playbook=masir_library";
+  expect(launcherHref(context, locale, "/saved")).toBe(expected);
+  render(<Header locale={locale} pathname="/saved/PRIVATE-BOOK-ID" />);
+  await user.click(screen.getByRole("button", { name: "Open" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  const tasks = dialog.getByRole("combobox");
+  const link = dialog.getByRole("link");
+  expect(tasks).toHaveValue("masir_library");
+  expect(dialog.getByRole("status")).toHaveTextContent(
+    locale === "fa" ? "یادداشت‌ها و پیوندها در مسیر می‌مانند" : "Notes and links stay in Masir",
+  );
+  expect(dialog.getByRole("listitem")).toHaveTextContent(locale === "fa" ? "۲۰ کتاب" : "20 recent books");
+  expect(link).toHaveAttribute("href", expected);
+  expect(dialog.queryByRole("radiogroup")).toBeNull();
+
+  await user.selectOptions(tasks, "masir_next");
+  const risks = dialog.getByRole("radiogroup").querySelector<HTMLInputElement>('[value="risks"]')!;
+  await user.click(risks);
+  expect(link.getAttribute("href")).toContain("guidance=risks");
+  await user.selectOptions(tasks, "masir_library");
+  expect(dialog.queryByRole("radiogroup")).toBeNull();
+  expect(link).toHaveAttribute("href", expected);
+  expect(dialog.getByRole("status")).toHaveTextContent(
+    locale === "fa" ? "از مدل هوش مصنوعی استفاده نمی‌شود" : "No AI model is used",
+  );
 });
 
 it.each(["en", "fa"] as const)("enables the %s public assistant when its dialog can open", async (locale) => {

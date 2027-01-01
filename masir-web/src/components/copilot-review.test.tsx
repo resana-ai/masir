@@ -61,5 +61,12 @@ it.each(["fa", "en"])("previews ordered, read-only workflows before opening Core
   checkTitle();
   expect(read().searchParams.get("playbook")).toBe("career_plan");
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  await user.selectOptions(chooser, "masir_library");
+  checkTitle();
+  expect(read().searchParams.get("playbook")).toBe("masir_library");
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  expect(preview).toHaveTextContent(locale === "fa" ? "کل کتابخانهٔ شخصی" : "whole personal library");
+  expect(preview).toHaveTextContent(locale === "fa" ? "فقط با تأیید شما" : "Starts only when you confirm");
+  expect(preview).not.toHaveTextContent(locale === "fa" ? "عنوان شغلی" : "Enter the role");
   expect(screen.queryByRole("button")).toBeNull();
 });
