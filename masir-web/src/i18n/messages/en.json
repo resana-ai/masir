@@ -28,6 +28,7 @@
     "home": "Back to the home page",
     "invalid": "Correct the marked fields",
     "invalidField": "This value is not right",
+    "invalidCourseBudget": "Enter a whole number from 0 to 1,000,000,000 without the currency name. Zero means free courses only.",
     "codes": {
       "goal-limit-reached": "You have as many active goals as your plan allows. Pause or finish one first",
       "goal-not-active": "This goal is paused. Resume it first",

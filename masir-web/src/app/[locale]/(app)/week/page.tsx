@@ -163,7 +163,6 @@ export default async function WeekPage({ params, searchParams }: PageProps) {
                   <ActionForm action={updateGoal} success={common("saved")} className="mt-3">
                     <input type="hidden" name="goal_id" value={goal.id} />
                     <input type="hidden" name="weekly_hours" value={review.suggested_capacity_hours} />
-                    <input type="hidden" name="target" value={Math.round(goal.target_readiness * 100)} />
                     <SubmitButton variant="outline" size="sm">
                       <Clock aria-hidden /> {t("useHours", { n: f.number(review.suggested_capacity_hours) })}
                     </SubmitButton>

@@ -1,8 +1,9 @@
 "use server";
 
+import { toLatinDigits } from "@resana/ui/format";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { getPathname } from "@/i18n/navigation";
 import type { ActionResult } from "./action-result";
 import { flag, int, list, pathId, settle, text } from "./actions";
@@ -39,18 +40,48 @@ function ratings(form: FormData) {
     });
 }
 
-/** Why, by when and with which courses; only when the form had these fields, because an empty one takes a choice away. */
-const goalChoices = (form: FormData) =>
-  form.has("reason")
+/** Validate before posting any ratings. A blank price removes a limit, while zero means free courses only. */
+async function goalInputs(form: FormData, creating: boolean) {
+  const hours = toLatinDigits(text(form, "weekly_hours") ?? "");
+  const target = toLatinDigits(text(form, "target") ?? "");
+  const price = toLatinDigits(text(form, "max_price") ?? "");
+  const budget = int(form, "max_price");
+  const t = await getTranslations("errors");
+  const fields: Record<string, string> = {};
+  if (form.has("weekly_hours") && (!/^\d{1,2}$/.test(hours) || Number(hours) < 2 || Number(hours) > 40)) {
+    fields.weekly_hours = t("codes.invalid-time-budget");
+  }
+  const changeTarget = form.has("target") && (creating || target !== "current");
+  if (changeTarget && (!/^\d{2}$/.test(target) || Number(target) < 50 || Number(target) > 90)) {
+    fields.target_readiness = t("invalidField");
+  }
+  if (price && (!/^(?:\d+|\d{1,3}([,٬ \u00a0\u202f])\d{3}(?:\1\d{3})*)$/u.test(price) || budget === undefined || budget > 1_000_000_000)) {
+    fields.max_price = t("invalidCourseBudget");
+  }
+  if (Object.keys(fields).length) return { ok: false as const, error: { status: 422, title: t("invalid"), fields } };
+
+  // Weekly replanning only edits hours. Never rebuild the target from its rounded display.
+  const choices = form.has("reason")
     ? {
         reason: text(form, "reason") ?? null,
         ready_by: text(form, "ready_by") ?? null,
-        learning: { language: text(form, "language") ?? null, max_price: int(form, "max_price") ?? null, formats: list(form, "formats") },
+        learning: { language: text(form, "language") ?? null, max_price: budget ?? null, formats: list(form, "formats") },
       }
     : {};
+  return {
+    ok: true as const,
+    data: {
+      ...(hours ? { weekly_hours: Number(hours) } : {}),
+      ...(changeTarget || creating ? { target_readiness: Number(target || "70") / 100 } : {}),
+      ...choices,
+    },
+  };
+}
 
 /** The levels a person gave for the role's skills, then the goal itself. */
 export async function createGoal(form: FormData): Promise<ActionResult> {
+  const inputs = await goalInputs(form, true);
+  if (!inputs.ok) return inputs;
   const skills = ratings(form);
   if (skills.length) {
     const rated = await send("POST", "/me/skills", { skills });
@@ -58,20 +89,16 @@ export async function createGoal(form: FormData): Promise<ActionResult> {
   }
   const goal = await send<{ id: string }>("POST", "/goals", {
     role_id: text(form, "role_id"),
-    weekly_hours: int(form, "weekly_hours"),
-    target_readiness: (int(form, "target") ?? 70) / 100,
-    ...goalChoices(form),
+    ...inputs.data,
   });
   if (goal.ok && goal.data) await go(`/goals/${goal.data.id}`);
   return goal;
 }
 
 export async function updateGoal(form: FormData): Promise<ActionResult> {
-  return send("PATCH", `/goals/${pathId(form, "goal_id")}`, {
-    weekly_hours: int(form, "weekly_hours"),
-    target_readiness: (int(form, "target") ?? 70) / 100,
-    ...goalChoices(form),
-  });
+  const inputs = await goalInputs(form, false);
+  if (!inputs.ok) return inputs;
+  return send("PATCH", `/goals/${pathId(form, "goal_id")}`, inputs.data);
 }
 
 export async function setGoalStatus(form: FormData): Promise<ActionResult> {

@@ -1,5 +1,6 @@
 import { Alert } from "@resana/ui/alert";
 import { Button } from "@resana/ui/button";
+import { formatNumber } from "@resana/ui/format";
 import { Progress, ProgressRing } from "@resana/ui/progress";
 import { ArrowLeft, Gauge, Heart, Pause, Play, Puzzle, Route, Save, Trash2, Trophy } from "lucide-react";
 import type { Metadata } from "next";
@@ -38,6 +39,7 @@ export default async function GoalPage({ params }: RecordProps) {
   const levels = await getTranslations("levels");
   const together = await getTranslations("together");
   const f = formatter(locale);
+  const targetLabel = (ratio: number) => formatNumber(ratio, f.locale, { style: "percent", maximumFractionDigits: 12 });
   const say = inLocale(locale);
   const client = await api();
   const path = { goal_id: id };
@@ -91,7 +93,7 @@ export default async function GoalPage({ params }: RecordProps) {
                 <Facts
                   items={[
                     [t("now"), f.percent(report.readiness_percentage / 100)],
-                    [t("target"), f.percent(report.target_readiness)],
+                    [t("target"), targetLabel(report.target_readiness)],
                     [t("covered"), t("of", { n: f.number(report.covered_skills_count), all: f.number(report.total_required_skills) })],
                     [t("posts"), report.is_data_sufficient ? f.number(report.sample_size) : t("postsFew", { n: f.number(report.sample_size) })],
                   ]}
@@ -185,15 +187,16 @@ export default async function GoalPage({ params }: RecordProps) {
                   ({ status, estimated_hours_min, estimated_hours_max, completion_percentage }))}
               />
               <SelectField
+                key={goal.target_readiness}
                 name="target"
                 field="target_readiness"
                 label={t("target")}
-                defaultValue={String(Math.round(goal.target_readiness * 100))}
-                options={[...new Set([50, 60, 70, 80, 90, Math.round(goal.target_readiness * 100)])]
+                defaultValue="current"
+                options={[...new Set([0.5, 0.6, 0.7, 0.8, 0.9, goal.target_readiness])]
                   .sort((a, b) => a - b)
-                  .map((value) => ({ value: String(value), label: f.percent(value / 100) }))}
+                  .map((value) => ({ value: value === goal.target_readiness ? "current" : String(value * 100), label: targetLabel(value) }))}
               />
-              <GoalChoices key={goal.updated_at} goal={goal} />
+              <GoalChoices key={`choices-${goal.updated_at}`} goal={goal} />
               <SubmitButton variant="outline" className="justify-self-start">
                 <Save aria-hidden /> {common("save")}
               </SubmitButton>
