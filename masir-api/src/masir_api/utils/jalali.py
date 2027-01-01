@@ -9,10 +9,16 @@ Features:
 - Automated busy period recommendations
 """
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import jdatetime
+
+
+def today_in_tehran() -> date:
+    """The date shown by the planner, independent of the host timezone."""
+    return datetime.now(ZoneInfo("Asia/Tehran")).date()
 
 
 def gregorian_to_jalali(d: date) -> jdatetime.date:
@@ -135,7 +141,7 @@ def detect_occasion(start_d: date, end_d: date) -> dict[str, Any] | None:
 
     # 3. Ramadan detection (for 1404/1405: approx Farvardin/Ordibehesht or Esfand)
     # 1404 Ramadan: approx March-April; 1405: approx Feb-March (Esfand/Farvardin)
-    if (j_start.year in (1404, 1405) and j_start.month in (12, 1)):
+    if j_start.year in (1404, 1405) and j_start.month in (12, 1):
         return {
             "reason": "ramadan",
             "name_fa": "ماه مبارک رمضان",

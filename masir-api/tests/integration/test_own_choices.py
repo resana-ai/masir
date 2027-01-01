@@ -51,7 +51,9 @@ async def test_courses_follow_how_the_person_learns(client: httpx.AsyncClient, c
                 price_toman=price,
                 access_label="direct",
             )
-            row.skill_tags = [ResourceSkillTag(skill_id=skill, relevance_score=1.0) for skill in catalogue.skills.values()]
+            row.skill_tags = [
+                ResourceSkillTag(skill_id=skill, relevance_score=1.0) for skill in catalogue.skills.values()
+            ]
             session.add(row)
         await session.commit()
     goal = await new_goal(client, catalogue, learning=LIKES)
@@ -67,7 +69,9 @@ async def test_courses_follow_how_the_person_learns(client: httpx.AsyncClient, c
     changed = await client.patch(f"/api/v1/goals/{goal}", json={"learning": {}}, headers=auth())
     assert changed.json()["learning"] == {"language": None, "max_price": None, "formats": []}
     assert await titles() == everything
-    assert (await client.patch(f"/api/v1/goals/{goal}", json={"learning": {"language": "xx"}}, headers=auth())).status_code == 422
+    assert (
+        await client.patch(f"/api/v1/goals/{goal}", json={"learning": {"language": "xx"}}, headers=auth())
+    ).status_code == 422
 
 
 async def test_the_assistant_sets_the_same(
@@ -89,7 +93,10 @@ async def test_a_week_is_arranged_and_an_open_task_moves_on(client: httpx.AsyncC
     one = f"{this}/tasks/{task['id']}"
     assert (await client.patch(one, json={"day": None}, headers=auth())).json()["important"] is True
     assert (await client.patch(one, json={"day": 7}, headers=auth())).status_code == 422
-    for wrong in (client.patch(one, json={"day": 1}, headers=auth("omid")), client.post(f"{one}/next-week", headers=auth("omid"))):
+    for wrong in (
+        client.patch(one, json={"day": 1}, headers=auth("omid")),
+        client.post(f"{one}/next-week", headers=auth("omid")),
+    ):
         assert (await wrong).status_code == 404
     feed = (await client.get("/api/v1/me/calendar.ics", headers=auth())).text
     assert "URL:https://example.org/a,b" in feed
@@ -98,7 +105,9 @@ async def test_a_week_is_arranged_and_an_open_task_moves_on(client: httpx.AsyncC
     assert (moved.status_code, moved.json()["title"], moved.json()["url"]) == (201, "فصل سه", body["url"])
     assert [t["status"] for t in (await client.get(this, headers=auth())).json()["tasks"]] == ["skipped"]
     after = (await client.get(following, headers=auth())).json()["tasks"]
-    assert [(t["title"], t["status"], t["important"], t["is_carried_over"]) for t in after] == [("فصل سه", "pending", True, True)]
+    assert [(t["title"], t["status"], t["important"], t["is_carried_over"]) for t in after] == [
+        ("فصل سه", "pending", True, True)
+    ]
     again = await client.post(f"{one}/next-week", headers=auth())
     assert (again.status_code, again.json()["type"].rsplit("/", 1)[1]) == (409, "task-closed")
     assert len((await client.get(following, headers=auth())).json()["tasks"]) == 1
@@ -117,7 +126,9 @@ async def test_the_library_is_searched_filtered_and_ordered(client: httpx.AsyncC
     async def titles(**asked: str) -> list[str]:
         return [one["title"] for one in (await client.get(url, params=asked, headers=auth())).json()]
 
-    assert await titles(q="برنامه نويسي") == await titles(q="كاظمي") == await titles(state="new") == ["برنامه‌نویسی روان"]
+    assert (
+        await titles(q="برنامه نويسي") == await titles(q="كاظمي") == await titles(state="new") == ["برنامه‌نویسی روان"]
+    )
     assert await titles(state="reading") == await titles(format="video") == ["SQL from zero"]
     assert await titles(sort="progress") == ["Algorithms", "SQL from zero", "برنامه‌نویسی روان"]
     assert await titles(q="algo", state="finished", format="book") == ["Algorithms"]

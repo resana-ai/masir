@@ -14,6 +14,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from masir_api.database import ApiBase
+from masir_api.utils.jalali import today_in_tehran
 
 if TYPE_CHECKING:
     from masir_api.models.role import Role
@@ -37,32 +38,17 @@ class Goal(ApiBase):
 
     # Goal lifecycle status
     status: Mapped[str] = mapped_column(
-        String(20),
-        nullable=False,
-        default="active",
-        index=True
+        String(20), nullable=False, default="active", index=True
     )  # active, paused, achieved, abandoned
 
     # Weekly time commitment (2-40 hours constraint per spec)
-    weekly_hours: Mapped[int] = mapped_column(
-        Integer,
-        nullable=False,
-        default=10
-    )
+    weekly_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
 
     # When the user intends to start working toward this goal
-    start_date: Mapped[date] = mapped_column(
-        Date,
-        nullable=False,
-        default=date.today
-    )
+    start_date: Mapped[date] = mapped_column(Date, nullable=False, default=today_in_tehran)
 
     # Target readiness threshold (0.5-0.9 range, default 0.7 per Constitution)
-    target_readiness: Mapped[float] = mapped_column(
-        Float,
-        nullable=False,
-        default=0.7
-    )
+    target_readiness: Mapped[float] = mapped_column(Float, nullable=False, default=0.7)
 
     # Coverage of the role's essential skills (0-1), written when the person's skills change
     current_readiness: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
@@ -81,33 +67,32 @@ class Goal(ApiBase):
     billing_org_id: Mapped[str | None] = mapped_column(String(80), index=True, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(UTC),
-        nullable=False
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )
 
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(UTC),
-        onupdate=lambda: datetime.now(UTC),
-        nullable=False
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False
     )
 
     # Relationships
     role: Mapped["Role"] = relationship("Role", lazy="selectin")
 
     __table_args__ = (
-        CheckConstraint('weekly_hours >= 2 AND weekly_hours <= 40', name='ck_goal_weekly_hours_range'),
-        CheckConstraint('target_readiness >= 0.5 AND target_readiness <= 0.9', name='ck_goal_target_readiness_range'),
+        CheckConstraint("weekly_hours >= 2 AND weekly_hours <= 40", name="ck_goal_weekly_hours_range"),
+        CheckConstraint("target_readiness >= 0.5 AND target_readiness <= 0.9", name="ck_goal_target_readiness_range"),
     )
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         # Validate constraints
-        if hasattr(self, 'weekly_hours') and self.weekly_hours is not None and not (2 <= self.weekly_hours <= 40):
+        if hasattr(self, "weekly_hours") and self.weekly_hours is not None and not (2 <= self.weekly_hours <= 40):
             raise ValueError(f"Weekly hours must be between 2 and 40, got {self.weekly_hours}")
 
-        if hasattr(self, 'target_readiness') and self.target_readiness is not None and not (0.5 <= self.target_readiness <= 0.9):
+        if (
+            hasattr(self, "target_readiness")
+            and self.target_readiness is not None
+            and not (0.5 <= self.target_readiness <= 0.9)
+        ):
             raise ValueError(f"Target readiness must be between 0.5 and 0.9, got {self.target_readiness}")
 
     @property

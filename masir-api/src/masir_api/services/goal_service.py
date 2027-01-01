@@ -22,6 +22,7 @@ from masir_api.schemas.goal import (
 )
 from masir_api.services.quota_service import Plan, require_goal_slot
 from masir_api.services.readiness_service import effective_levels, owned_goal, recompute
+from masir_api.utils.jalali import today_in_tehran
 
 
 def goal_response(goal: Goal) -> GoalResponse:
@@ -61,7 +62,7 @@ async def list_goals(session: AsyncSession, user_id: str, plan: Plan) -> GoalLis
 
 
 def _later(day: date | None) -> date | None:
-    if day is not None and day <= date.today():
+    if day is not None and day <= today_in_tehran():
         raise Problem(422, "invalid-date", "Choose a day in the future", field="ready_by")
     return day
 

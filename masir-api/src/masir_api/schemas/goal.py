@@ -14,6 +14,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from masir_api.utils.jalali import today_in_tehran
+
 
 class LearningChoices(BaseModel):
     """Which courses are offered for the steps of a goal. Empty: all."""
@@ -33,33 +35,18 @@ class GoalCreateRequest(BaseModel):
     learning: LearningChoices = Field(default_factory=LearningChoices)
 
     role_id: UUID = Field(..., description="Target role identifier")
-    weekly_hours: int = Field(
-        10,
-        ge=2,
-        le=40,
-        description="Weekly time commitment in hours (2-40 constraint)"
-    )
-    start_date: date = Field(
-        default_factory=date.today,
-        description="Target start date for learning plan"
-    )
+    weekly_hours: int = Field(10, ge=2, le=40, description="Weekly time commitment in hours (2-40 constraint)")
+    start_date: date = Field(default_factory=today_in_tehran, description="Target start date for learning plan")
     target_readiness: float = Field(
-        0.7,
-        ge=0.5,
-        le=0.9,
-        description="Target market readiness percentage (50%-90%, never 100%)"
+        0.7, ge=0.5, le=0.9, description="Target market readiness percentage (50%-90%, never 100%)"
     )
 
 
 class GoalUpdateRequest(BaseModel):
     """Request payload for updating an existing goal."""
 
-    weekly_hours: int | None = Field(
-        None, ge=2, le=40, description="Updated weekly time commitment"
-    )
-    target_readiness: float | None = Field(
-        None, ge=0.5, le=0.9, description="Updated target readiness"
-    )
+    weekly_hours: int | None = Field(None, ge=2, le=40, description="Updated weekly time commitment")
+    target_readiness: float | None = Field(None, ge=0.5, le=0.9, description="Updated target readiness")
     status: Literal["active", "paused", "achieved", "abandoned"] | None = Field(
         None, description="Updated goal lifecycle status"
     )
@@ -143,11 +130,7 @@ class SkillGapResponse(BaseModel):
     role_title_en: str
     summary: SkillGapSummary
     essential_gaps: list[SkillGapItem] = Field(
-        default_factory=list,
-        description="Gaps in essential skills, sorted by priority"
+        default_factory=list, description="Gaps in essential skills, sorted by priority"
     )
-    bonus_gaps: list[SkillGapItem] = Field(
-        default_factory=list,
-        description="Gaps in bonus skills, sorted by priority"
-    )
+    bonus_gaps: list[SkillGapItem] = Field(default_factory=list, description="Gaps in bonus skills, sorted by priority")
     computed_at: datetime
